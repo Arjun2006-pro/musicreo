@@ -1,5 +1,7 @@
 # Checks and CI
 
+> Reo Music runs [Android verification](../.github/workflows/android.yml) on main and on manual dispatch. The original CI jobs described below are archived in this fork.
+
 Run the commands for each platform your change affects. Changes to common code need Android, desktop and iOS checks. iOS compilation and rendering need macOS.
 
 ## Platform checks
@@ -25,7 +27,7 @@ Android lint uses `androidApp/lint-baseline.xml`. Lint cannot see every shared C
 
 ## Repository scripts
 
-The CI selection job runs the repository checks on every PR and scheduled run, including docs-only changes. The list is the `Check scripts and hooks` step in [ci.yml](../.github/workflows/ci.yml); run the same commands locally after changing scripts, hooks, translations or workflows, plus `actionlint`.
+The CI selection job runs the repository checks on every PR and scheduled run, including docs-only changes. The list is the `Check scripts and hooks` step in [ci.yml](../.github/upstream/workflows/ci.yml); run the same commands locally after changing scripts, hooks, translations or workflows, plus `actionlint`.
 
 Other script tests run in their own jobs or not at all:
 
@@ -70,7 +72,7 @@ The smoke test does not exercise playback or every lazily loaded native library.
 
 ## CI
 
-[ci.yml](../.github/workflows/ci.yml) runs on PRs, daily at 02:00 UTC on main and on manual dispatch. Pushes to main start no CI. Draft PRs skip CI until they are ready for review. New runs cancel unfinished runs for the same PR or branch.
+[ci.yml](../.github/upstream/workflows/ci.yml) runs on PRs, daily at 02:00 UTC on main and on manual dispatch. Pushes to main start no CI. Draft PRs skip CI until they are ready for review. New runs cancel unfinished runs for the same PR or branch.
 
 `.github/scripts/ci_paths.py` owns the path rules. Common production code and Compose resources select Android, desktop and iOS. Common tests and JVM shared sources select Android and desktop. Platform source sets select their platform. Gradle scripts, catalogs, wrapper files, shared actions, release workflows, unknown paths and unreadable diffs select every platform. Docs-only changes stop after the repository checks.
 
@@ -82,6 +84,6 @@ Runner sizes, Blacksmith scheduling, cache rules and the release gate are in [bu
 
 ## PR AI disclosure
 
-The [disclosure workflow](../.github/workflows/pr-ai-disclosure.yml) uses `pull_request_target` so it can comment on PRs from forks. It reads PR text through the GitHub API. Never check out or run contributor code in this workflow.
+The [disclosure workflow](../.github/upstream/workflows/pr-ai-disclosure.yml) uses `pull_request_target` so it can comment on PRs from forks. It reads PR text through the GitHub API. Never check out or run contributor code in this workflow.
 
-GitHub [blocks this event by default](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target) in public repositories. If a run reports `startup_failure` before any job starts, check the run annotations. The repository's `PR AI disclosure` Actions policy allows only `pull_request_target` for `.github/workflows/pr-ai-disclosure.yml`. Update the policy path if you rename the file.
+GitHub [blocks this event by default](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target) in public repositories. If a run reports `startup_failure` before any job starts, check the run annotations. The repository's `PR AI disclosure` Actions policy allows only `pull_request_target` for `.github/upstream/workflows/pr-ai-disclosure.yml`. Update the policy path if you rename the file.

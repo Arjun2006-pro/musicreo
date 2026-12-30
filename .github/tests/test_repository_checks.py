@@ -3,7 +3,7 @@
 from pathlib import Path
 import unittest
 
-WORKFLOW = Path(__file__).resolve().parents[1] / 'workflows/ci.yml'
+WORKFLOW = Path(__file__).resolve().parents[1] / 'upstream/workflows/ci.yml'
 
 
 class RepositoryChecksTest(unittest.TestCase):

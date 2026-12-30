@@ -1,5 +1,7 @@
 # Contributing to Metrolist
 
+> For Reo Music, use the [Android install guide](install/android.md) and [build workflow](../.github/workflows/android.yml). The other platform and distribution guides describe upstream Metrolist.
+
 To install the app, use the [installation guides](install/README.md): [Android](install/android.md), [iOS](install/ios.md), [Windows](install/windows.md), [macOS](install/macos.md) and [Linux](install/linux.md).
 
 Start with [development.md](development.md) to build the app and find the code for your change. Then run the relevant [checks](checks.md). The code is the reference for app behavior; these pages cover build setup, platform requirements and constraints that the code does not show. Read [strings.md](strings.md) when adding UI text or changing translations.

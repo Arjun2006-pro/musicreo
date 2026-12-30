@@ -59,7 +59,7 @@ class PathSelectionTest(unittest.TestCase):
             self.assertIn("ios=true", output.read_text())
 
     def test_automatic_runs_have_one_desktop_matrix_entry(self):
-        text = (ROOT / ".github/workflows/reusable-desktop-verify.yml").read_text()
+        text = (ROOT / ".github/upstream/workflows/reusable-desktop-verify.yml").read_text()
         expression = re.search(r"fromJSON\((.*?)\) }}", text, re.S)[1]
         for arm64 in (False, True):
             for event in ("push", "pull_request"):
@@ -164,7 +164,7 @@ class ReleaseGateTest(unittest.TestCase):
             release.verify_run("test/repo", self.sha, "ci.yml", "Android / APK", self.api, required=False)
 
     def test_caches_keep_credentials_out_and_pull_requests_read_only(self):
-        workflows = ROOT / ".github/workflows"
+        workflows = ROOT / ".github/upstream/workflows"
         for name in ("android-build", "desktop-linux", "desktop-macos", "desktop-windows", "ios-build"):
             text = (workflows / f"reusable-{name}.yml").read_text()
             self.assertIn("persist-configuration-cache: 'false'", text)
@@ -200,7 +200,7 @@ class ReleaseGateTest(unittest.TestCase):
 
     def test_workflow_file_pins_survive_display_name_changes(self):
         for workflow, job in release.CHECKS.values():
-            self.assertTrue((ROOT / ".github/workflows" / workflow).is_file(), f"Update CHECKS for renamed workflow {workflow}")
+            self.assertTrue((ROOT / ".github/upstream/workflows" / workflow).is_file(), f"Update CHECKS for renamed workflow {workflow}")
         # Workflow display names do not enter the API path or trust check.
         with patch.dict(self.run, {"name": "Renamed Android verification"}):
             self.assertEqual(self.verify(), self.run["html_url"])
@@ -275,13 +275,13 @@ class ReleaseGateTest(unittest.TestCase):
 
     def test_release_callers_disable_verification_only_behind_gate(self):
         for workflow in ("release.yml",):
-            text = (ROOT / ".github/workflows" / workflow).read_text()
+            text = (ROOT / ".github/upstream/workflows" / workflow).read_text()
             self.assertIn("run: python3 .github/scripts/release_verification.py", text)
             self.assertIn("checks: read", text)
             self.assertEqual(text.count("run-verification: false"), 6 if workflow == "release.yml" else 5)
             self.assertIn("fetch-depth: 0", text)
         for name in ("android-build", "desktop-linux", "desktop-macos", "desktop-windows", "ios-build"):
-            text = (ROOT / f".github/workflows/reusable-{name}.yml").read_text()
+            text = (ROOT / f".github/upstream/workflows/reusable-{name}.yml").read_text()
             self.assertIn("      run-verification:", text)
             self.assertIn("default: true", text.split("run-verification:", 1)[1].split("type:", 1)[0])
 

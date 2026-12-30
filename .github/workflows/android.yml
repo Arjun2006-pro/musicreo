@@ -2,7 +2,7 @@ name: Reo Music Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, feat/reo-music]
+    branches: [main]
     paths-ignore:
       - '**/*.md'
       - 'docs/**'

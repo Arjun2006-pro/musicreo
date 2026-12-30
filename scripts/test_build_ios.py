@@ -12,7 +12,7 @@ import tempfile
 def main():
     repository = Path(__file__).resolve().parents[1]
     callers = []
-    for workflow in (repository / ".github/workflows").glob("*.yml"):
+    for workflow in (repository / ".github/upstream/workflows").glob("*.yml"):
         text = "\n".join(line for line in workflow.read_text().splitlines() if not line.lstrip().startswith("#"))
         for job in re.split(r"(?m)^  [\w-]+:\s*$", text):
             if "    uses: ./.github/workflows/reusable-ios-build.yml" not in job:
@@ -25,10 +25,10 @@ def main():
                 assert "      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}" in job
     assert callers, "No iOS workflow callers checked"
 
-    verify = (repository / ".github/workflows/build-ios.yml").read_text()
+    verify = (repository / ".github/upstream/workflows/build-ios.yml").read_text()
     assert "      upload-artifact: ${{ github.event_name == 'workflow_dispatch' }}" in verify
     assert "  compile:" not in verify, "Linux cannot compile the iOS targets"
-    ci = (repository / ".github/workflows/ci.yml").read_text()
+    ci = (repository / ".github/upstream/workflows/ci.yml").read_text()
     assert "uses: ./.github/actions/ci-changes" in ci
     assert "needs.changes.outputs.ios == 'true'" in ci
     assert "    needs: changes" in ci
@@ -61,7 +61,7 @@ def main():
     for check in ("CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion", "lipo", "vtool", "unzip -tq"):
         assert check in build_script, f"IPA check missing: {check}"
 
-    reusable = (repository / ".github/workflows/reusable-ios-build.yml").read_text()
+    reusable = (repository / ".github/upstream/workflows/reusable-ios-build.yml").read_text()
     reusable_purged = "\n".join(line for line in reusable.splitlines() if not line.lstrip().startswith("#"))
     assert 'if: inputs.staging-release-tag != \'\'' in reusable_purged
     assert 'gh release upload "$STAGING_RELEASE_TAG" dist/Metrolist.ipa' in reusable_purged

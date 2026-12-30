@@ -11,7 +11,7 @@ import unittest
 
 class AppImageBuildTest(unittest.TestCase):
     def test_ci_uses_x64_and_manual_builds_keep_arm64(self):
-        workflows = Path(__file__).resolve().parents[1] / ".github/workflows"
+        workflows = Path(__file__).resolve().parents[1] / ".github/upstream/workflows"
         verify = (workflows / "reusable-desktop-verify.yml").read_text()
         release = (workflows / "reusable-desktop-linux.yml").read_text()
         self.assertIn(":shared:desktopTest :desktopApp:jvmTest :desktopApp:ktlintCheck", verify)
@@ -49,7 +49,7 @@ class AppImageBuildTest(unittest.TestCase):
             self.assertNotIn("restore-keys:", cache)
         self.assertEqual(read_only.split("key: ")[1].strip(), writable.split("key: ")[1].strip())
         for workflow in ["reusable-desktop-verify.yml", "reusable-desktop-linux.yml"]:
-            text = (github / "workflows" / workflow).read_text()
+            text = (github / "upstream/workflows" / workflow).read_text()
             preparation = text.split("      - name: Prepare ARM64 WebView build\n", 1)[1].split("      - name:", 1)[0]
             self.assertIn("if: matrix.arch == 'arm64'", preparation)
             self.assertIn("uses: ./.github/actions/prepare-linux-webview", preparation)

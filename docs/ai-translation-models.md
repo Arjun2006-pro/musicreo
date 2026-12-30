@@ -24,6 +24,6 @@ python3 scripts/test_update_ai_models.py
 
 ## Monthly update
 
-[update-ai-models.yml](../.github/workflows/update-ai-models.yml) runs the script on the first day of each month and commits a changed `AiCuratedModels.kt` to main. It never adds a model. The job summary lists the models it left out and new OpenRouter models that pass every check, so that a person can test them.
+[update-ai-models.yml](../.github/upstream/workflows/update-ai-models.yml) runs the script on the first day of each month and commits a changed `AiCuratedModels.kt` to main. It never adds a model. The job summary lists the models it left out and new OpenRouter models that pass every check, so that a person can test them.
 
 The run fails without a commit when a provider has no usable model left, or OpenRouter or Kilo has no free one. Choose a replacement in the JSON file.

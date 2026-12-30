@@ -1,5 +1,7 @@
 # Development
 
+> Clone Reo Music with submodules using the [repository setup commands](../README.md#build-locally). The Android debug application ID is `com.reomusic.app.debug`.
+
 ## Set up a checkout
 
 Use Eclipse Temurin 25.0.5.1+2 or a newer Java 25 update, including for the IDE's Gradle JVM. Android-only builds also accept other JDK 25 vendors, including Debian OpenJDK. Desktop packaging still requires Temurin, or Microsoft OpenJDK on Windows ARM64. Java and Kotlin bytecode target 21; the desktop runtime is Java 25. For a custom JDK location, set Gradle's `org.gradle.java.installations.paths`.
@@ -86,7 +88,7 @@ For example, Android's `ui/screens/HomeScreen.kt` uses the Android `HomeViewMode
 - Add or change tests only where [AGENTS.md](../AGENTS.md#tests) allows them. Shared tests live under `shared/src/commonTest/`, `shared/src/jvmSharedTest/` and `shared/src/desktopTest/`; Android and desktop app tests are under their `src/test/` and `src/jvmTest/` directories.
 - Run the affected platform's [checks](checks.md). Format changed Kotlin with `ktlint --format` or the module's `ktlintFormat` task, then review the result.
 - Use Conventional Commits and `<type>/<short-kebab-case-description>` branch names. Do not bump `appVersion` in a feature or fix; it triggers releases.
-- Every PR body needs an `AI usage:` line; see [AGENTS.md](../AGENTS.md#prs-and-commits). The [disclosure workflow](../.github/workflows/pr-ai-disclosure.yml) only comments when the line is missing.
+- Every PR body needs an `AI usage:` line; see [AGENTS.md](../AGENTS.md#prs-and-commits). The [disclosure workflow](../.github/upstream/workflows/pr-ai-disclosure.yml) only comments when the line is missing.
 
 ## Mix
 

@@ -1,5 +1,7 @@
 # Releasing
 
+> This is the upstream release process. Reo Music only builds Android test packages in [GitHub Actions](../.github/workflows/android.yml).
+
 Desktop jobs run the [FFmpeg Actions cache action](build-performance.md#ffmpeg-cache) before Gradle. Main and release-tag builds can restore main's caches; a miss builds and verifies the dependency in the packaging job. The six-platform warmer also runs weekly and when main's FFmpeg inputs change. There are no dependency releases or pin files to publish before an app release.
 
 Change `appVersion` only with release authorization. Workflows own signing, checksums, publication and cleanup. Package names and download channels are in [installation](install/README.md#get-the-package).
@@ -28,7 +30,7 @@ Release and nightly AppImages embed `gh-releases-zsync` update information for A
 
 ## Windows test signing
 
-Run [Build Desktop](../.github/workflows/build-desktop.yml) with `windows-test-signing` enabled on a trusted branch with a numeric `appVersion`. This dispatch uses GitHub-hosted runners and the repository secret `SIGNPATH_API_TOKEN`. It leaves stable and nightly releases unchanged.
+Run [Build Desktop](../.github/upstream/workflows/build-desktop.yml) with `windows-test-signing` enabled on a trusted branch with a numeric `appVersion`. This dispatch uses GitHub-hosted runners and the repository secret `SIGNPATH_API_TOKEN`. It leaves stable and nightly releases unchanged.
 
 The x64 signing build uses the same checked-in Native Image metadata as release tags and runs the strict packaged launch checks. Use the native tester dispatch to collect an extra JVM startup trace on an interactive Windows runner.
 
@@ -45,7 +47,7 @@ To install the MSIX bundle, use a disposable Windows VM. CI trusts the test cert
 
 ## Nightly prereleases
 
-[`nightly.yml`](../.github/workflows/nightly.yml) runs daily at 03:00 UTC on main. Scheduled jobs use [Blacksmith Flex scheduling](https://docs.blacksmith.sh/blacksmith-runners/flex-scheduling), so each job can wait up to 24 hours for capacity before starting. Later scheduled runs leave the active nightly running. Manual dispatches on main use standard runners and cancel the active nightly so they can start sooner. A scheduled run stops after its version job when the published nightly already targets main's head. The daily CI run checks every platform's ktlint and unit tests, without debug APK assembly or a separate desktop compile task. Scheduled Apple jobs only package; manual nightlies also run iOS simulator tests and macOS package checks. Native launch probes run on manual builds only.
+[`nightly.yml`](../.github/upstream/workflows/nightly.yml) runs daily at 03:00 UTC on main. Scheduled jobs use [Blacksmith Flex scheduling](https://docs.blacksmith.sh/blacksmith-runners/flex-scheduling), so each job can wait up to 24 hours for capacity before starting. Later scheduled runs leave the active nightly running. Manual dispatches on main use standard runners and cancel the active nightly so they can start sooner. A scheduled run stops after its version job when the published nightly already targets main's head. The daily CI run checks every platform's ktlint and unit tests, without debug APK assembly or a separate desktop compile task. Scheduled Apple jobs only package; manual nightlies also run iOS simulator tests and macOS package checks. Native launch probes run on manual builds only.
 
 All six builds must succeed before publication. The Windows installer only handles stable base versions, so while `appVersion` carries an alpha suffix the nightly skips it and publishes the other five. The `nightly` tag stays where it was first created, because moving it pushes a ref that the repository's push webhooks announce as a new commit. The release's `target_commitish` records the built commit for update checks instead, and the "Metrolist Nightly" prerelease replaces its assets with exactly one signed Android release APK, one native Linux x64 AppImage, one native Windows x64 portable ZIP, one Windows x64 installer for that ZIP, one JVM macOS arm64 DMG and one ad-hoc signed iOS IPA. The assets have fixed names without a version, so `https://github.com/MetrolistGroup/Metrolist/releases/download/nightly/<name>` always points at the latest nightly: `Metrolist.apk`, `Metrolist-Desktop-linux-x64.AppImage` with its `Metrolist-Desktop-linux-x64.AppImage.zsync`, `Metrolist-Desktop-windows.zip`, `Metrolist-Installer-windows-x64.exe`, `Metrolist-Desktop-macos-arm64.dmg` and `Metrolist.ipa`. Sign the IPA for your device before installation. The release notes and the app show the version. Publication keeps the release in draft while replacing assets, then publishes it as a prerelease without marking it latest. A failed publication can leave a draft; rerun the workflow to finish it.
 

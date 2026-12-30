@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def step_script(workflow, step):
-    text = (ROOT / '.github/workflows' / workflow).read_text()
+    text = (ROOT / '.github/upstream/workflows' / workflow).read_text()
     body = text.split(f'- name: {step}\n', 1)[1].split('        run: |\n', 1)[1]
     lines = []
     for line in body.splitlines():
@@ -25,7 +25,7 @@ def step_script(workflow, step):
 
 class ReleaseWorkflowsTest(unittest.TestCase):
     def test_nuget_cache_tracks_sdk_and_dependencies_without_writing_on_pull_requests(self):
-        text = (ROOT / '.github/workflows/reusable-desktop-windows.yml').read_text()
+        text = (ROOT / '.github/upstream/workflows/reusable-desktop-windows.yml').read_text()
         writable = text.split('      - name: Cache NuGet packages\n', 1)[1].split('      - name:', 1)[0]
         read_only = text.split('      - name: Restore NuGet packages (read-only)\n', 1)[1].split('      - name:', 1)[0]
         self.assertIn('if: ${{ !inputs.cache-read-only }}', writable)
@@ -45,7 +45,7 @@ class ReleaseWorkflowsTest(unittest.TestCase):
         for workflow, job, step in (
             ('release.yml', 'cleanup-artifacts', 'Delete artifacts from this run'),
         ):
-            text = (ROOT / '.github/workflows' / workflow).read_text()
+            text = (ROOT / '.github/upstream/workflows' / workflow).read_text()
             condition = re.search(rf'(?ms)^  {job}:\n.*?^    if: ([^\n]+)$', text)[1]
             script = step_script(workflow, step)
             for failed_result in ('failure', 'cancelled', 'skipped'):

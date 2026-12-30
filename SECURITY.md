@@ -1,11 +1,7 @@
-# Security policy
+# Reporting security issues
 
-## Supported versions
+Keep reports private. Do not post credentials, tokens or personal information in issues or build logs.
 
-Only the latest release receives security fixes.
+For a problem specific to Reo Music, use **Report a vulnerability** in this repository's Security tab if available. Otherwise, contact the repository owner privately.
 
-## Reporting a vulnerability
-
-Do not report security vulnerabilities in public issues.
-
-Email security@metrolist.cc with a description of the issue, the affected version and steps to reproduce it. We will acknowledge your report and update you as we work on a fix.
+For a problem that also affects the original Metrolist project, follow [Metrolist's security policy](https://github.com/MetrolistGroup/Metrolist/security/policy).

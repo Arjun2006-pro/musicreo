@@ -1,12 +1,14 @@
 # Install Metrolist
 
+> Looking for Reo Music? Follow the [Android steps](android.md). The release assets below belong to upstream Metrolist.
+
 Choose your platform: [Android](android.md), [iOS and iPadOS](ios.md), [Windows](windows.md), [macOS](macos.md), or [Linux](linux.md).
 
 ## Get the package
 
 Use [Metrolist releases](https://github.com/MetrolistGroup/Metrolist/releases) for downloads. The table describes workflow outputs, not a guarantee that every package is published.
 
-The [release workflow](../../.github/workflows/release.yml) defines these packages. `VERSION` below means the version in the download's filename.
+The [release workflow](../../.github/upstream/workflows/release.yml) defines these packages. `VERSION` below means the version in the download's filename.
 
 | Platform | Release asset |
 | --- | --- |
