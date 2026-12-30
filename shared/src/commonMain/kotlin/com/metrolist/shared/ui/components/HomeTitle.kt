@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
@@ -107,7 +108,12 @@ fun HomeTitle(
 ) {
     val season = rememberHolidaySeason()
     val appName = stringResource(Res.string.app_name)
-    val style = MaterialTheme.typography.titleLargeEmphasized
+    val colors = MaterialTheme.colorScheme
+    val titleBrush =
+        remember(colors.primary, colors.tertiary) {
+            Brush.horizontalGradient(listOf(colors.primary, colors.tertiary))
+        }
+    val style = MaterialTheme.typography.titleLargeEmphasized.copy(brush = titleBrush)
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         SeasonalLogo(
             season,
