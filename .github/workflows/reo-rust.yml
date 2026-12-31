@@ -2,7 +2,7 @@ name: Reo Rust Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, feat/reo-rust]
+    branches: [main]
     paths:
       - 'reo-rust/**'
       - '.github/workflows/reo-rust.yml'

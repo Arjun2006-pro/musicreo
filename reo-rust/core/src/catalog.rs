@@ -139,7 +139,9 @@ fn parse_item(v: &Value) -> Option<Item> {
     for ep in endpoints {
         let b = &ep["browseEndpoint"];
         if let Some(id) = b["browseId"].as_str().filter(|s| valid(s)) {
-            let kind=first(b,&["/browseEndpointContextSupportedConfigs/browseEndpointContextMusicConfig/pageType"]);
+            let page_type =
+                "/browseEndpointContextSupportedConfigs/browseEndpointContextMusicConfig/pageType";
+            let kind = first(b, &[page_type]);
             t.kind = if id.starts_with("UC") || kind.ends_with("ARTIST") {
                 "artist"
             } else if id.starts_with("MPRE") || kind.ends_with("ALBUM") {
@@ -298,6 +300,8 @@ impl Page {
                     self.hero = Some(Item {
                         title: text(&v["title"]),
                         sub: text(&v["subtitle"]),
+                        artist: text(&v["straplineTextOne"]),
+                        artist_id: first(v,&["/straplineTextOne/runs/0/navigationEndpoint/browseEndpoint/browseId"]),
                         img: image(v),
                         ..Item::default()
                     });
@@ -357,7 +361,7 @@ impl Page {
     }
 }
 pub fn parse(raw: &str) -> Result<Page, &'static str> {
-    let doc: Value = serde_json::from_str(raw).map_err(|_| "format")?;
+    let crate::metadata::Metadata(doc) = serde_json::from_str(raw).map_err(|_| "format")?;
     if doc.get("error").is_some() {
         return Err("source");
     }
@@ -373,6 +377,17 @@ pub fn parse(raw: &str) -> Result<Page, &'static str> {
     }
     let mut seen = HashSet::new();
     for shelf in &mut page.shelves {
+        if let Some(header) = &page.hero {
+            for track in shelf
+                .items
+                .iter_mut()
+                .filter(|i| i.kind == "song" && i.sub.is_empty())
+            {
+                track.sub.clone_from(&header.artist);
+                track.artist.clone_from(&header.artist);
+                track.artist_id.clone_from(&header.artist_id);
+            }
+        }
         shelf
             .items
             .retain(|i| seen.insert((i.id.clone(), i.params.clone())));

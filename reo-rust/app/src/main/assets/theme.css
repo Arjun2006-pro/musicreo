@@ -786,3 +786,24 @@ header form {
     left: auto;
   }
 }
+.docked #notice {
+  bottom: 302px;
+}
+#info .tools {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+#info .tools .icon {
+  width: clamp(36px, 10.6vw, 44px);
+}
+#info .tools .fill {
+  display: none;
+}
+@media (max-width: 345px) {
+  #info .tools {
+    gap: 2px;
+  }
+  #info .tools .icon {
+    width: 35px;
+  }
+}

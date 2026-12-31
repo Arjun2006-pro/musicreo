@@ -1,5 +1,6 @@
 pub mod catalog;
 mod lyrics;
+mod metadata;
 pub mod model;
 mod online;
 use jni::{

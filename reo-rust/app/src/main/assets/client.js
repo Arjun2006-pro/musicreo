@@ -314,7 +314,7 @@
         bind(async () => {
           const name = $("name").value.trim();
           if (!name) return;
-          if (!i && Object.hasOwn(state.lists, name))
+          if (!i && Object.prototype.hasOwnProperty.call(state.lists, name))
             return toast("That playlist already exists");
           await put(name);
         }) +
@@ -428,6 +428,45 @@
   function search(q) {
     q = q.trim();
     if (!q) return;
+    // Resolve shared links into catalogue routes, never arbitrary WebView URLs.
+    if (q.startsWith("https://")) {
+      try {
+        const u = new URL(q);
+        if (
+          [
+            "music.youtube.com",
+            "www.youtube.com",
+            "youtube.com",
+            "youtu.be",
+          ].includes(u.hostname)
+        ) {
+          const id =
+            u.hostname === "youtu.be"
+              ? u.pathname.slice(1)
+              : u.searchParams.get("v");
+          const list = u.searchParams.get("list");
+          if (id && /^[A-Za-z0-9_-]{11}$/.test(id))
+            return go({ kind: "radio", id, title: "Song radio" });
+          if (list && /^[A-Za-z0-9_-]{1,174}$/.test(list))
+            return go({ kind: "playlist", id: "VL" + list, title: "Playlist" });
+          const parts = u.pathname.split("/");
+          if (
+            ["channel", "browse"].includes(parts[1]) &&
+            /^[A-Za-z0-9_-]{2,178}$/.test(parts[2] || "")
+          ) {
+            const code = parts[2];
+            const kind = code.startsWith("UC")
+              ? "artist"
+              : code.startsWith("MPRE")
+                ? "album"
+                : "browse";
+            return go({ kind, id: code, title: "YouTube Music" });
+          }
+        }
+      } catch {}
+      toast("Paste a YouTube Music song or playlist link");
+      return;
+    }
     update("query", { name: q }).catch(failure);
     return go({ kind: "search", id: q, title: q });
   }
@@ -483,6 +522,7 @@
         "home",
         "explore",
         "charts",
+        "radio",
         "moods",
         "browse",
         "album",
@@ -505,6 +545,7 @@
       let data;
       try {
         data = await get(r, force);
+        if (r.kind === "home" && !data.shelves.length) throw Error("empty");
       } catch (err) {
         if (r.kind !== "home") throw err;
         data = await get({ kind: "explore" }, force);
@@ -608,7 +649,7 @@
       explore = r.kind === "explore",
       searching = r.kind === "search";
     let html = "";
-    if (home || explore || searching || page.chips.length) {
+    if (home || searching || page.chips.length) {
       html += '<div class="chips">';
       if (searching && r.params)
         html += chip("All", () => go({ kind: "search", id: r.id }));
@@ -619,7 +660,7 @@
           true,
         );
       html += page.chips.map((i) => chip(i.title, () => go(i))).join("");
-      if (home || explore)
+      if (home)
         html +=
           chip("Charts", () => go({ kind: "charts", title: "Charts" })) +
           chip("Moods & genres", () =>
@@ -647,7 +688,9 @@
         ...r,
         img: page.hero?.img || r.img,
         title: page.hero?.title || r.title,
-        sub: page.hero?.sub || r.sub,
+        sub: [page.hero?.artist, page.hero?.sub || r.sub]
+          .filter(Boolean)
+          .join(" • "),
       };
       const saved = state.saved.some((t) => t.id === r.id);
       html +=
@@ -697,6 +740,7 @@
         .join("")
     );
   }
+  const songCount = (n) => (n === 1 ? "1 song" : n + " songs");
   function library() {
     const tile = (style, k, title, sub, fn, img) =>
       btn(
@@ -729,14 +773,14 @@
       '</div><div class="grid library">';
     if (!filter || filter === "Songs")
       out +=
-        tile("like", "like", "Liked", state.liked.length + " songs", () =>
+        tile("like", "like", "Liked", songCount(state.liked.length), () =>
           go({ kind: "liked", title: "Liked songs" }),
         ) +
         tile("local", "folder", "On device", "Local files", local) +
         tile("history", "history", "History", "Recently played", () =>
           go({ kind: "recent", title: "History" }),
         ) +
-        tile("queue", "queue", "Queue", state.queue.length + " songs", () =>
+        tile("queue", "queue", "Queue", songCount(state.queue.length), () =>
           go({ kind: "queue", title: "Play queue" }),
         );
     if (!filter || filter === "Playlists") {
@@ -746,7 +790,7 @@
           "shelf",
           "music",
           name,
-          list.length + " songs",
+          songCount(list.length),
           () => go({ kind: "list", title: name }),
           list[0],
         );
@@ -783,7 +827,7 @@
         (state.searches
           .map((s) => menu("history", s, () => search(s)))
           .join("") ||
-          '<p class="sub">Find songs, albums, artists and playlists.</p>') +
+          '<p class="sub">Search for music or paste a YouTube Music link.</p>') +
         (state.searches.length
           ? menu("close", "Clear searches", () =>
               confirmAction("Clear recent searches?", async () => {
@@ -901,6 +945,32 @@
       });
     return apiPromise;
   }
+  let sleepHandle, readinessTimer, renderedQueue, renderedIndex;
+  function sleepTimer() {
+    sheet(
+      () =>
+        "<h2>Sleep timer</h2>" +
+        [15, 30, 45, 60, 0]
+          .map((mins) =>
+            menu("history", mins ? mins + " minutes" : "Off", () => {
+              dismiss();
+              clearTimeout(sleepHandle);
+              sleepHandle = null;
+              if (mins)
+                sleepHandle = setTimeout(() => {
+                  sleepHandle = null;
+                  if (ready && player) player.pauseVideo();
+                  refreshPlayer();
+                }, mins * 60000);
+              toast(
+                mins ? "Pausing in " + mins + " minutes" : "Sleep timer off",
+              );
+              refreshPlayer();
+            }),
+          )
+          .join(""),
+    );
+  }
   function refreshPlayer() {
     const t = playing();
     if (!t || $("deck").hidden) return;
@@ -969,11 +1039,17 @@
           () => mode("repeat"),
           state.repeat ? "on" : "",
         ) +
+        icon("history", "Sleep timer", sleepTimer, sleepHandle ? "on" : "") +
         icon("plus", "Add to playlist", () => chooseList(t)) +
         '<span class="fill"></span>' +
         icon("more", "Options", () => options(t)) +
         "</div>",
     );
+    // Buffering and pause events change the controls, not the track list.
+    if (renderedQueue === state.queue && renderedIndex === state.current)
+      return;
+    renderedQueue = state.queue;
+    renderedIndex = state.current;
     mount(
       "next",
       () =>
@@ -994,7 +1070,8 @@
     );
   }
   function togglePlayer() {
-    if (!player || !ready || problem) return play();
+    if (problem) return play();
+    if (!player || !ready) return toast("Connecting to YouTube…");
     if (running) player.pauseVideo();
     else player.playVideo();
   }
@@ -1011,7 +1088,13 @@
     document.body.classList.add("openPlayer");
     document.body.classList.remove("docked");
   }
-  function closePlayer() {
+  function closePlayer(advance = false) {
+    if (!advance) {
+      clearTimeout(sleepHandle);
+      sleepHandle = null;
+    }
+    clearTimeout(readinessTimer);
+    renderedQueue = null;
     ++playVersion;
     ready = running = false;
     problem = "";
@@ -1037,7 +1120,7 @@
   async function play() {
     const t = playing();
     if (!t) return;
-    closePlayer();
+    closePlayer(true);
     const token = playVersion;
     mediaId = t.id;
     expand();
@@ -1045,6 +1128,9 @@
     try {
       await youtube();
       if (playVersion !== token) return;
+      readinessTimer = setTimeout(() => {
+        if (token === playVersion && !ready) playerError();
+      }, 16000);
       player = new YT.Player("embed", {
         height: "100%",
         width: "100%",
@@ -1058,7 +1144,9 @@
         events: {
           onReady: (e) => {
             if (token !== playVersion) return;
+            clearTimeout(readinessTimer);
             ready = true;
+            problem = "";
             if (!document.hidden && !background) e.target.playVideo();
           },
           onStateChange: (e) => {
@@ -1109,6 +1197,7 @@
     const token = playVersion;
     const action = await update(op, args);
     if (action === "play" && token === playVersion) return play();
+    if (action === "stop") refreshPlayer();
   }
   window.reoPause = () => {
     background = true;

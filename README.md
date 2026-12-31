@@ -12,7 +12,11 @@
   </p>
 </div>
 
-## Inside the player
+## Reo Rust for Android
+
+[Reo Rust](reo-rust/) is a separate app that opens on YouTube Music discovery. Browse mixes and albums, search the catalog, and save a queue or playlist on this phone. Rust handles catalog parsing and library state. The visible YouTube player handles online playback. [Get the test build](https://github.com/Arjun2006-pro/musicreo/actions/workflows/reo-rust.yml).
+
+## Inside Reo Music
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/android-2.png" width="31%" alt="Metrolist library">
