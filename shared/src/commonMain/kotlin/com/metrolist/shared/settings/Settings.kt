@@ -724,7 +724,7 @@ class Settings(
     var pauseOnMute by preference(PauseOnMuteKey, false)
     var replaceSystemPreviousWithLike by preference(ReplaceSystemPreviousWithLikeKey, false)
     var resumeOnBluetoothConnect by preference(ResumeOnBluetoothConnectKey, false)
-    var stopMusicOnTaskClear by preference(true)
+    var stopMusicOnTaskClear by preference(stopOnTaskClearByDefault)
     var githubNTransformConfigUrl by preference(
         GitHubNTransformConfigUrlKey,
         DEFAULT_FARADAY_PLAYER_CONFIG_URL,
@@ -1777,6 +1777,9 @@ class Settings(
         darkTheme && (themeMode == ThemeMode.PURE_BLACK || (themeMode == ThemeMode.AUTO && autoPureBlack))
 
     companion object {
+        // Platform default only. An explicit persisted preference always wins.
+        var stopOnTaskClearByDefault = true
+
         internal val backupCredentialKeys =
             secureSettingsKeys -
                 setOf(

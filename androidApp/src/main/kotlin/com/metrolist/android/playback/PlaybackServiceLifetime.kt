@@ -1,11 +1,31 @@
 package com.metrolist.android.playback
 
+import com.metrolist.android.BuildConfig
 import com.metrolist.shared.listentogether.ListenTogetherConnectionState
+import com.metrolist.shared.playback.QueuePlanner
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+
+internal object RustPlayback : QueuePlanner {
+    init {
+        System.loadLibrary("reo")
+    }
+
+    external override fun shuffle(
+        keys: IntArray,
+        anchor: Boolean,
+        seed: Long,
+    ): IntArray?
+
+    external fun stopDelay(
+        removed: Boolean,
+        required: Boolean,
+        stopOnClear: Boolean,
+    ): Long
+}
 
 internal fun roomNeedsPlaybackService(
     inRoom: Boolean,
@@ -58,11 +78,17 @@ internal suspend fun observePlaybackServiceLifetime(
     stop: suspend () -> Unit,
 ) {
     combine(taskRemoved, playbackRequired, stopOnTaskClear) { removed, required, stopOnClear ->
-        (removed && (stopOnClear || !required)) to stopOnClear
-    }.distinctUntilChanged().collectLatest { (shouldStop, stopOnClear) ->
-        if (shouldStop) {
-            // Allow focus recovery or a notification command to resume before releasing the player.
-            if (!stopOnClear) delay(60_000)
+        when {
+            BuildConfig.REO_PLAYER -> RustPlayback.stopDelay(removed, required, stopOnClear)
+            !removed -> -1L
+            stopOnClear -> 0L
+            required -> -1L
+            else -> 60_000L
+        }
+    }.distinctUntilChanged().collectLatest { delayMs ->
+        // New playback or a return to the activity cancels a pending stop.
+        if (delayMs >= 0) {
+            if (delayMs > 0) delay(delayMs)
             stop()
         }
     }

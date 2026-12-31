@@ -271,6 +271,7 @@ composeCompiler {
 val sentryAuthToken = providers.environmentVariable("SENTRY_AUTH_TOKEN").filter(String::isNotBlank)
 // Without a DSN the app never reports, so its symbols are useless to Sentry.
 val uploadSentryFiles = sentryAuthToken.isPresent && providers.environmentVariable("SENTRY_DSN").orNull?.isNotBlank() == true
+val reoPlayer = providers.gradleProperty("reoPlayer").orNull == "true"
 val appVersion = providers.gradleProperty("appVersion").get()
 // Match the version check in isCrashReportingAvailable. Nightlies never initialize Sentry.
 val includeCrashReporting = '+' !in appVersion
@@ -368,8 +369,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.reomusic.app"
-        minSdk = 24
+        applicationId = if (reoPlayer) "com.reomusic.rust.player" else "com.reomusic.app"
+        minSdk = if (reoPlayer) 26 else 24
+        buildConfigField("boolean", "REO_PLAYER", reoPlayer.toString())
         targetSdk = 37
         versionCode = 158
         versionName = appVersion
@@ -379,7 +381,7 @@ android {
 
         buildConfigField("Long", "DISCORD_APP_ID", "1447278780795064401L")
         // The primitive type makes this a compile-time constant, so foss builds drop the code it guards.
-        buildConfigField("boolean", "UPDATER_ENABLED", "true")
+        buildConfigField("boolean", "UPDATER_ENABLED", (!reoPlayer).toString())
         buildConfigField("String", "BUNDLED_LANGUAGE_TAGS", "\"${bundledLanguageTags.joinToString(",")}\"")
     }
 
@@ -442,8 +444,8 @@ android {
             matchingFallbacks += "release"
         }
         debug {
-            applicationIdSuffix = ".debug"
-            manifestPlaceholders["appLabel"] = "@string/app_name_debug"
+            if (!reoPlayer) applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = if (reoPlayer) "@string/reo_rust_player" else "@string/app_name_debug"
         }
     }
 
@@ -509,6 +511,19 @@ android {
     }
 }
 
+if (reoPlayer) {
+    val rustRoot = rootProject.file("reo-rust")
+    val buildPlayerCore =
+        tasks.register<Exec>("buildPlayerCore") {
+            workingDir(rustRoot)
+            commandLine("bash", "native.sh")
+            inputs.dir(rustRoot.resolve("core/src"))
+            inputs.files(rustRoot.resolve("core/Cargo.toml"), rustRoot.resolve("core/Cargo.lock"), rustRoot.resolve("native.sh"))
+            outputs.dir(rustRoot.resolve("app/src/main/jniLibs"))
+        }
+    tasks.matching { it.name == "preBuild" || it.name.endsWith("JniLibFolders") }.configureEach { dependsOn(buildPlayerCore) }
+}
+
 val generateAndroidStrings =
     tasks.register<GenerateAndroidStringsTask>("generateAndroidStrings") {
         catalogDirectory.set(rootProject.layout.projectDirectory.dir("shared/src/commonMain/composeResources"))
@@ -536,6 +551,9 @@ val generateLauncherAliases =
 
 androidComponents {
     beforeVariants { variantBuilder ->
+        if (reoPlayer && (variantBuilder.flavorName != "standard" || variantBuilder.buildType != "debug")) {
+            variantBuilder.enable = false
+        }
         // The foss flavor is distributed as one release APK. Its debug and benchmark variants stay
         // disabled so a build tree only ever holds that one FOSS APK; with them enabled, assembleDebug
         // and assemble would drop extra FOSS APKs next to it.
@@ -544,6 +562,9 @@ androidComponents {
         }
     }
     onVariants { variant ->
+        if (reoPlayer) {
+            variant.sources.jniLibs?.addStaticSourceDirectory("../reo-rust/app/src/main/jniLibs")
+        }
         variant.sources.res?.addGeneratedSourceDirectory(generateAndroidStrings, GenerateAndroidStringsTask::outputDirectory)
         variant.sources.manifests.addGeneratedManifestFile(generateLauncherAliases, GenerateLauncherAliasesTask::manifest)
         variant.instrumentation.transformClassesWith(NavDisplayZIndexFallback::class.java, InstrumentationScope.ALL) {}

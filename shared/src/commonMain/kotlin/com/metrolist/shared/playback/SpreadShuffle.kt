@@ -1,7 +1,26 @@
 package com.metrolist.shared.playback
 
 import com.metrolist.shared.model.SongItem
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.random.Random
+
+/** Optional platform implementation. Register once at application startup, before settings load. */
+fun interface QueuePlanner {
+    fun shuffle(
+        keys: IntArray,
+        anchor: Boolean,
+        seed: Long,
+    ): IntArray?
+
+    companion object {
+        private val current = MutableStateFlow<QueuePlanner?>(null)
+        val installed: QueuePlanner? get() = current.value
+
+        fun install(planner: QueuePlanner) {
+            current.value = planner
+        }
+    }
+}
 
 /** The share of the average gap that a song of a group may move, so the spacing is not predictable. */
 private const val GAP_JITTER = 0.4
@@ -42,6 +61,27 @@ internal fun <T> List<T>.spreadShuffled(
     if (size < 2) return this
     val keys = mapTo(ArrayList(size + 1)) { ShuffleKeys(song(it)) }
     if (after != null) keys += ShuffleKeys(after)
+    QueuePlanner.installed?.let { planner ->
+        // Intern exact keys instead of sending strings or lossy hash codes over JNI.
+        val ids = HashMap<String, Int>()
+
+        fun intern(value: String?): Int = if (value == null) 0 else ids.getOrPut(value) { ids.size + 1 }
+        val packed = IntArray(keys.size * 3)
+        keys.forEachIndexed { i, entry ->
+            packed[3 * i] = intern(entry.songId)
+            packed[3 * i + 1] = intern(entry.artist)
+            packed[3 * i + 2] = intern(entry.album)
+        }
+        val indices = planner.shuffle(packed, after != null, random.nextLong())
+        if (indices != null && indices.size == size) {
+            val seen = BooleanArray(size)
+            for (index in indices) {
+                if (index !in seen.indices || seen[index]) return@let
+                seen[index] = true
+            }
+            return indices.map(::get)
+        }
+    }
     val spread = spread(keys.indices.toList(), keys, 0, random)
     // The spacing is circular, so the order can start right behind the song that plays before it.
     val start = if (after != null) spread.indexOf(size) + 1 else 0

@@ -12,7 +12,15 @@
   </p>
 </div>
 
-## Reo Rust for Android
+## Reo Rust Player for Android
+
+For background playback, install **ReoRustPlayer.apk** from the latest successful [Reo Rust Player build](https://github.com/Arjun2006-pro/musicreo/actions/workflows/reo-player.yml). Extract the GitHub artifact first. If extraction reports a CRC error, discard the incomplete download. A direct APK needs no extraction.
+
+On Android 8 or later, open **Reo Rust Player**, finish setup, start a song, and press Home or lock your screen. Use the Android media controls to pause or skip. For playback to continue when you swipe the app out of Recents, leave **Settings → Playback → Stop music on task clear** off. Android's Force stop still ends playback.
+
+This larger edition uses the Metrolist interface and Android media service in this repository. Rust manages shuffle order and decides when the service can stop. The three apps have separate libraries. Keep your existing app installed if you want to retain its data. [Build and test details](reo-rust/README.md#background-playback-edition).
+
+## Reo Rust for Android (lightweight edition)
 
 [Reo Rust](reo-rust/) is a separate app that opens on YouTube Music discovery. Browse mixes and albums, search the catalog, and save a queue or playlist on this phone. Rust handles catalog parsing and library state. The visible YouTube player handles online playback. [Get the test build](https://github.com/Arjun2006-pro/musicreo/actions/workflows/reo-rust.yml).
 

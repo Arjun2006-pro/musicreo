@@ -1,5 +1,15 @@
 # Reo Rust
 
+## Background playback edition
+
+**Reo Rust Player** (`com.reomusic.rust.player`) combines the repository's Kotlin/Compose Android app and Media3 playback service with [Rust queue and service logic](core/src/playback.rs). The app calls Rust through JNI when it shuffles tracks or decides whether to stop after task removal. The service keeps playing when the activity leaves the screen. Swiping away an active player keeps the service running by default. An idle service has a 60-second grace period after task removal. The **Stop music on task clear** preference overrides both behaviors.
+
+Use the [Android build setup](../docs/development.md), Android SDK 37.2 and the Rust targets listed below. From the repository root run `./gradlew -PreoPlayer=true :androidApp:assembleStandardDebug :androidApp:assembleStandardDebugAndroidTest`. The [player workflow](../.github/workflows/reo-player.yml) checks the APK signature, archive, label, ID and native libraries. Its Android 14 emulator goes offline and plays generated silence through the app's real service. The test compares playback positions before Home, after Home, after screen off and after task removal. It does not cover remote streaming, login or individual manufacturers' battery settings.
+
+Download **ReoRustPlayer** from [GitHub Actions](https://github.com/Arjun2006-pro/musicreo/actions/workflows/reo-player.yml). This is a debug APK with its own storage. A later build can have a different signing key. Back up your library before uninstalling. The built-in updater is disabled for this edition.
+
+## Lightweight edition
+
 A separate Android music client with a Rust core. The navigation and layout follow [Metrolist](https://github.com/MetrolistGroup/Metrolist). The client has its own implementation and package, `com.reomusic.rust`. It can run alongside Reo Music. They have separate libraries.
 
 ## Listen
