@@ -1,10 +1,10 @@
 <resources>
     <color name="ic_launcher_background">#060926</color>
     <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#0C0D15</item>
-        <item name="android:colorAccent">#B9B1FF</item>
-        <item name="android:statusBarColor">#0C0D15</item>
-        <item name="android:navigationBarColor">#0C0D15</item>
+        <item name="android:windowBackground">#140f0d</item>
+        <item name="android:colorAccent">#FFB69A</item>
+        <item name="android:statusBarColor">#140f0d</item>
+        <item name="android:navigationBarColor">#140f0d</item>
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
@@ -65,4 +65,8 @@
     <string name="tracks">%1$d songs</string>
     <string name="track">1 song</string>
     <string name="seek">Playback position</string>
+    <string name="attach">Add lyrics · .lrc</string>
+    <string name="lyrics">Synced lyrics</string>
+    <string name="cover">Album art</string>
+    <string name="lyrics_error">Choose a UTF-8 .lrc file up to 512 KB.</string>
 </resources>

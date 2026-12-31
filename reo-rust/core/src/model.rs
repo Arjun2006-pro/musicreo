@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Serialize, Deserialize, Default, Clone)]
@@ -27,7 +28,9 @@ impl Song {
 #[derive(Default, Serialize, Deserialize, Clone)]
 #[serde(default)]
 pub struct Library {
-    pub songs: Vec<Song>,
+    // Saving playback state can share the indexed catalog while audio continues.
+    pub songs: Arc<Vec<Song>>,
+    lyrics: HashMap<String, Arc<Vec<crate::lyrics::Cue>>>,
     pub favorites: HashSet<usize>,
     pub lists: BTreeMap<String, Vec<usize>>,
     pub original: Vec<usize>,
@@ -92,7 +95,7 @@ impl App {
 
     fn reindex(&mut self) {
         self.lookup.clear();
-        for (i, song) in self.data.songs.iter_mut().enumerate() {
+        for (i, song) in Arc::make_mut(&mut self.data.songs).iter_mut().enumerate() {
             self.lookup.insert(song.uri.clone(), i);
             song.index();
         }
@@ -142,7 +145,7 @@ impl App {
             return Value::Null;
         };
         json!({"id":i, "uri":s.uri, "title":s.title, "artist":s.artist, "album":s.album,
-               "ms":s.ms, "liked":self.data.favorites.contains(&i)})
+               "ms":s.ms, "lyrics":self.data.lyrics.contains_key(&s.uri), "liked":self.data.favorites.contains(&i)})
     }
 
     pub fn row(&self, position: usize) -> Value {
@@ -160,7 +163,7 @@ impl App {
             _ => "Your music",
         };
         json!({
-            "title":title,"tab":self.tab,"list":self.list,"count":self.visible.len(),
+            "query":self.query,"title":title,"tab":self.tab,"list":self.list,"count":self.visible.len(),
             "total":d.songs.len(),"queue":d.queue.len(),"playing":self.playing,
             "track":d.current.map(|i| self.song(i)), "shuffle":d.shuffle,"repeat":d.repeat,
             "rate":RATES[d.speed as usize],"sleep":self.sleep_until,
@@ -171,15 +174,16 @@ impl App {
 
     fn import(&mut self, tracks: Vec<Song>) {
         let before = self.data.songs.len();
+        let catalog = Arc::make_mut(&mut self.data.songs);
         for song in tracks {
             if !song.uri.starts_with("content://") || song.title.trim().is_empty() {
                 continue;
             }
             if let Some(&i) = self.lookup.get(&song.uri) {
-                self.data.songs[i] = song;
+                catalog[i] = song;
             } else {
-                self.lookup.insert(song.uri.clone(), self.data.songs.len());
-                self.data.songs.push(song);
+                self.lookup.insert(song.uri.clone(), catalog.len());
+                catalog.push(song);
             }
         }
         self.dirty = true;
@@ -246,7 +250,8 @@ impl App {
 
     fn remove(&mut self, id: usize) -> &'static str {
         let d = &mut self.data;
-        d.songs.remove(id);
+        let removed = Arc::make_mut(&mut d.songs).remove(id);
+        d.lyrics.remove(&removed.uri);
         let remap = |i: usize| {
             if i == id {
                 None
@@ -315,6 +320,29 @@ impl App {
             .ok()
             .filter(|&i| i < self.data.songs.len());
         match op {
+            "attach" => {
+                if let Some((uri, text)) = arg.split_once('\n') {
+                    let cues = crate::lyrics::parse(text);
+                    if cues.is_empty() || !self.lookup.contains_key(uri) {
+                        self.notice = "Choose a UTF-8 .lrc file with timed lines".into();
+                    } else {
+                        self.data.lyrics.insert(uri.to_owned(), Arc::new(cues));
+                        self.dirty = true;
+                        self.notice = "Synced lyrics added".into();
+                    }
+                }
+            }
+            "lyric" => {
+                let cues = self
+                    .data
+                    .current
+                    .and_then(|i| self.data.songs.get(i))
+                    .and_then(|song| self.data.lyrics.get(&song.uri));
+                return cues.map_or_else(
+                    || json!({}),
+                    |v| crate::lyrics::at(v, arg.parse().unwrap_or(0)),
+                );
+            }
             "import" => match serde_json::from_str::<Vec<Song>>(arg) {
                 Ok(songs) => self.import(songs),
                 Err(_) => self.notice = "Could not read the selected songs".into(),
@@ -415,6 +443,10 @@ impl App {
             }
             "enqueue" => {
                 if let Some(i) = id {
+                    if self.data.current.is_none() && self.data.queue.is_empty() {
+                        self.data.original.clone_from(&self.visible);
+                        self.data.queue.clone_from(&self.visible);
+                    }
                     let d = &mut self.data;
                     if d.current != Some(i) {
                         for ids in [&mut d.original, &mut d.queue] {

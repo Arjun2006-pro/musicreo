@@ -34,7 +34,7 @@ jobs:
         run: |
           cargo fmt --check
           cargo test --locked
-          cargo clippy --locked --lib -- -D warnings
+          cargo clippy --locked --all-targets -- -D warnings
           cargo run --release --locked --example search
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
         with:

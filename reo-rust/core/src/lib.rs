@@ -1,4 +1,7 @@
+pub mod catalog;
+mod lyrics;
 pub mod model;
+mod online;
 use jni::{
     objects::{JClass, JString},
     sys::jstring,
@@ -26,7 +29,7 @@ fn open(file: &Path) -> io::Result<Library> {
     }
 }
 
-fn store(file: &Path, data: &Library) -> io::Result<()> {
+fn store(file: &Path, data: &impl serde::Serialize) -> io::Result<()> {
     let tmp = file.with_extension("pending");
     let mut out = io::BufWriter::new(fs::File::create(&tmp)?);
     serde_json::to_writer(&mut out, data)?;
@@ -38,6 +41,22 @@ fn store(file: &Path, data: &Library) -> io::Result<()> {
 // Android sends events through this single entry point. The service serializes
 // open/save requests on its I/O executor; never hold the state lock during I/O.
 fn command(op: &str, arg: &str) -> Value {
+    match op {
+        "catalog.plan" => {
+            return serde_json::from_str(arg)
+                .ok()
+                .and_then(|a| catalog::plan(&a))
+                .unwrap_or_else(|| json!({"error":"route"}))
+        }
+        "catalog.parse" => {
+            return match catalog::parse(arg) {
+                Ok(page) => json!(page),
+                Err(kind) => json!({"error":kind}),
+            }
+        }
+        "online" => return online::action(arg),
+        _ => {}
+    }
     static SESSION: OnceLock<Mutex<Session>> = OnceLock::new();
     if op == "open" && SESSION.get().is_none() {
         let path = PathBuf::from(arg);
@@ -95,6 +114,7 @@ mod tests {
         let mut app = App::load(Library::default());
         app.dispatch("import", BATCH);
         app.dispatch("like", "2");
+        app.dispatch("attach", "content://audio/3\n[00:01.00]Cue");
         app.dispatch("list", "2\nSunset");
         app.dispatch("play", "2");
         app.dispatch("remove", "0");
@@ -105,6 +125,7 @@ mod tests {
         assert_eq!(copy.row(0)["title"], "Night");
         assert_eq!(copy.row(0)["liked"], true);
         assert_eq!(copy.state("")["track"]["uri"], "content://audio/3");
+        assert_eq!(copy.dispatch("lyric", "1000")["current"], "Cue");
         assert!(!copy.playing);
     }
 

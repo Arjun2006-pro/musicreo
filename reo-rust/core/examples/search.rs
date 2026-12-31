@@ -9,7 +9,7 @@ fn main() {
         s.artist = format!("Artist {}", i % 173);
         s.album = format!("Volume {}", i / 10);
         s.uri = format!("content://benchmark/{i}");
-        d.songs.push(s);
+        std::sync::Arc::make_mut(&mut d.songs).push(s);
     }
     let mut app = App::load(d);
     let terms = [
