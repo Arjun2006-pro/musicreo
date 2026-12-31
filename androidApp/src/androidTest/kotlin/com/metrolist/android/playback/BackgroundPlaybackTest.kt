@@ -11,6 +11,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
+import com.metrolist.android.App
 import com.metrolist.android.MainActivity
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.playback.spreadShuffled
@@ -38,7 +39,13 @@ class BackgroundPlaybackTest {
         assumeTrue(InstrumentationRegistry.getArguments().getString("reoOfflineProbe") == "true")
         val file = File(context.filesDir, "probe.wav")
         check(file.length() > 44)
-        instrumentation.startActivitySync(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        // A new install deliberately disables the service until setup is complete.
+        val app = context.applicationContext as App
+        instrumentation.runOnMainSync {
+            check(app.ensureBoundServiceInfrastructure())
+            if (!app.onboardingManager.isComplete) app.completeOnboarding(sendCrashReports = false)
+        }
+        val activity = instrumentation.startActivitySync(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val service = CompletableFuture<MusicService>()
         val connection =
             object : ServiceConnection {
@@ -58,7 +65,7 @@ class BackgroundPlaybackTest {
             runBlocking { withTimeout(30000L) { music.awaitPlaybackRestore() } }
             val player = music.player
             check(!Settings.shared.stopMusicOnTaskClear)
-            val song = SongItem("offlineprobe", "Offline probe", null, emptyList(), null, 90000L, isLocal = true)
+            val song = SongItem("offlineprobe", "Offline probe", null, emptyList(), null, 90L, isLocal = true)
             val order = listOf(song, song.copy(id = "secondprobe"), song).spreadShuffled()
             check(order.count { it.id == song.id } == 2)
             check(RustPlayback.stopDelay(true, true, false) < 0)
@@ -81,10 +88,14 @@ class BackgroundPlaybackTest {
             check(home - start > 1500L && player.isPlaying.value) { "Playback stopped after Home: $start -> $home" }
             shell("input keyevent KEYCODE_SLEEP")
             SystemClock.sleep(4000)
-            check(!context.getSystemService(PowerManager::class.java).isInteractive)
+            check(!requireNotNull(context.getSystemService(PowerManager::class.java)).isInteractive)
             val asleep = position()
             check(asleep - home > 2000L && player.isPlaying.value) { "Playback stopped with screen off: $home -> $asleep" }
-            Log.i("ReoCheck", "Playback positions in ms: start=$start home=$home screenOff=$asleep")
+            instrumentation.runOnMainSync { activity.finishAndRemoveTask() }
+            SystemClock.sleep(3500)
+            val removed = position()
+            check(removed - asleep > 1500L && player.isPlaying.value) { "Playback stopped after task removal: $asleep -> $removed" }
+            Log.i("ReoCheck", "Playback positions in ms: start=$start home=$home screenOff=$asleep taskRemoved=$removed")
         } finally {
             shell("input keyevent KEYCODE_WAKEUP")
             context.unbindService(connection)
