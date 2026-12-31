@@ -1,0 +1,87 @@
+name: Reo Rust Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'reo-rust/**'
+      - '.github/workflows/reo-rust.yml'
+      - 'gradle/wrapper/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reo-rust-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-jdk
+      - name: Install Rust and Android targets
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy
+          rustup target add --toolchain 1.100.1 aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          echo "RUSTUP_TOOLCHAIN=1.100.1" >> "$GITHUB_ENV"
+      - name: Verify Rust and measure search
+        working-directory: reo-rust/core
+        run: |
+          cargo fmt --check
+          cargo test --locked
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo run --release --locked --example search
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          accept-android-sdk-licenses: false
+          packages: ''
+      - name: Install NDK and Android SDK
+        run: |
+          android --sdk="$ANDROID_HOME" --no-metrics sdk install platform-tools platforms/android-36 ndk/30.0.16248370 < <(yes)
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+      - name: Assemble Android with optimized Rust
+        run: ./gradlew --no-daemon -p reo-rust :app:assembleDebug
+      - name: Verify APK
+        run: |
+          set -euo pipefail
+          cp reo-rust/app/build/outputs/apk/debug/app-debug.apk ReoRust.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose ReoRust.apk
+          "$tools/aapt2" dump badging ReoRust.apk > badging
+          grep -F "package: name='com.reomusic.rust'" badging
+          grep -F "application-label:'Reo Rust'" badging
+          unzip -tq ReoRust.apk
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -Z1 ReoRust.apk "lib/$abi/libreo.so"
+          done
+          sha256sum ReoRust.apk | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload signed test APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ReoRust
+          path: ReoRust.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Enable the runner's Android emulator
+        run: sudo chown "$(id -un)" /dev/kvm
+      - name: Install and launch on Android 14
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          script: bash reo-rust/smoke.sh
+      - name: Save emulator diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ReoRust-emulator
+          path: diagnostics/
+          if-no-files-found: ignore
+          retention-days: 5

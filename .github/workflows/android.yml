@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths-ignore:
+      - 'reo-rust/**'
+      - '.github/workflows/reo-rust.yml'
       - '**/*.md'
       - 'docs/**'
       - 'assets/**'
