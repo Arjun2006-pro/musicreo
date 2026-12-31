@@ -44,6 +44,7 @@ import com.metrolist.android.playback.AudioCacheManager
 import com.metrolist.android.playback.DownloadService
 import com.metrolist.android.playback.MusicService
 import com.metrolist.android.playback.PlayerConnection
+import com.metrolist.android.playback.RustPlayback
 import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.playback.SoundProof
 import com.metrolist.android.playlistimport.AndroidPlaylistImportNotifier
@@ -74,6 +75,7 @@ import com.metrolist.shared.discord.observeDiscordInitialization
 import com.metrolist.shared.equalizer.EqualizerProfiles
 import com.metrolist.shared.listentogether.network.isAllowedListenTogetherServerUrl
 import com.metrolist.shared.network.cancelCallsInOfflineMode
+import com.metrolist.shared.playback.QueuePlanner
 import com.metrolist.shared.playlist.PendingPlaylistAdds
 import com.metrolist.shared.scrobble.ScrobbleSessions
 import com.metrolist.shared.settings.BlockedContent
@@ -188,6 +190,10 @@ class App :
         Timber.plant(AppFailureTree())
         instance = this
         AndroidContextProvider.applicationContext = applicationContext
+        if (BuildConfig.REO_PLAYER) {
+            QueuePlanner.install(RustPlayback)
+            Settings.stopOnTaskClearByDefault = false
+        }
         val processName = currentProcessName()
         if (processName == packageName) {
             recovery.run { initializeMainProcess() }

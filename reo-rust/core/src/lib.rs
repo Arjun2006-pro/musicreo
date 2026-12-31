@@ -3,6 +3,7 @@ mod lyrics;
 mod metadata;
 pub mod model;
 mod online;
+mod playback;
 use jni::{
     objects::{JClass, JString},
     sys::jstring,

@@ -1,0 +1,99 @@
+name: Reo Rust Player
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, feat/rust-background-player]
+    paths:
+      - 'reo-rust/core/**'
+      - 'reo-rust/native.sh'
+      - 'reo-rust/check-player.sh'
+      - 'androidApp/**'
+      - 'shared/**'
+      - '.github/workflows/reo-player.yml'
+      - 'gradle/wrapper/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reo-player-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: reo-player-debug
+          persist-configuration-cache: 'false'
+      - name: Install Rust and Android targets
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy
+          rustup target add --toolchain 1.100.1 aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          echo "RUSTUP_TOOLCHAIN=1.100.1" >> "$GITHUB_ENV"
+      - name: Verify Rust and measure search
+        working-directory: reo-rust/core
+        run: |
+          cargo fmt --check
+          cargo test --locked
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo run --release --locked --example search
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          accept-android-sdk-licenses: false
+          packages: ''
+      - name: Install NDK and Android SDK
+        run: |
+          android --sdk="$ANDROID_HOME" --no-metrics sdk install platform-tools platforms/android-37.2 ndk/30.0.16248370 < <(yes)
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+      - name: Assemble Android with optimized Rust
+        run: |
+          ./gradlew -PreoPlayer=true :androidApp:assembleStandardDebug :androidApp:assembleStandardDebugAndroidTest --no-daemon --max-workers=4 \
+            "-Dorg.gradle.jvmargs=-Xmx7g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+      - name: Verify APK
+        run: |
+          set -euo pipefail
+          cp androidApp/build/outputs/apk/standard/debug/*.apk ReoRustPlayer.apk
+          cp androidApp/build/outputs/apk/androidTest/standard/debug/*.apk player-check.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose ReoRustPlayer.apk
+          "$tools/aapt2" dump badging ReoRustPlayer.apk > badging
+          grep -F "package: name='com.reomusic.rust.player'" badging
+          grep -F "application-label:'Reo Rust Player'" badging
+          unzip -tq ReoRustPlayer.apk
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -Z1 ReoRustPlayer.apk "lib/$abi/libreo.so"
+          done
+          sha256sum ReoRustPlayer.apk | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload signed test APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ReoRustPlayer
+          compression-level: 0
+          path: ReoRustPlayer.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Enable the runner's Android emulator
+        run: sudo chown "$(id -un)" /dev/kvm
+      - name: Verify playback after Home and screen off on Android 14
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          script: bash reo-rust/check-player.sh
+      - name: Save emulator diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Player-emulator
+          path: diagnostics/
+          if-no-files-found: ignore
+          retention-days: 5
