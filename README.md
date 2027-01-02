@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="androidApp/src/main/res/drawable-nodpi/reo_launcher_mark.png" width="116" alt="Reo Music waveform logo">
+  <img src="androidApp/src/main/res/drawable-nodpi/reo_launcher_mark.png" width="116" alt="Reo Music play logo">
   <h1>Reo Music</h1>
   <p>An Android music player built on <a href="https://github.com/MetrolistGroup/Metrolist">Metrolist</a>. Follow synced lyrics, mix your playlists and listen with friends.</p>
   <p>
@@ -11,6 +11,12 @@
     &nbsp; · &nbsp; <a href="docs/development.md">Build from source</a>
   </p>
 </div>
+
+## Daily updates from Metrolist
+
+[Daily Metrolist sync](https://github.com/Arjun2006-pro/musicreo/actions/workflows/metrolist-sync.yml) checks the official main branch at 06:15 India time (00:45 UTC). GitHub may delay a scheduled run. When there are changes, the workflow builds Reo Music and Reo Rust Player and checks background playback on Android 14 before updating this repository. A conflict or failed check leaves main untouched. The [recorded revision](.github/metrolist.sha) identifies the last imported Metrolist commit. [How sync works](docs/checks.md#daily-reo-sync).
+
+**Settings → About me** shows the maintainer, Reo builds and Metrolist credits. In Reo Rust Player the daily check compares your installed base with the one in this repository. Android may postpone it while offline or idle. Turn it off there or tap **Check for updates**. The app checks a public revision file on GitHub and opens the builds page for manual downloads. Choose a successful sync with a **ReoRustPlayer** artifact. A day with no changes produces no APK.
 
 ## Reo Rust Player for Android
 

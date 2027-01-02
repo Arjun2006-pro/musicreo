@@ -87,6 +87,7 @@ import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.stands_with_palestine
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.SliderStyle
+import com.metrolist.shared.ui.branding.ReoProfile
 import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -111,6 +112,7 @@ fun AboutScreen(
     onNavigateBack: (() -> Unit)? = null,
     onOpenCommunityLink: ((AboutCommunityLink) -> Unit)? = null,
     onDevtoolsUnlocked: () -> Unit = {},
+    reoUpdates: @Composable () -> Unit = {},
     onPlayFavoriteSong: ((videoId: String) -> Unit)? = null,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -232,10 +234,8 @@ fun AboutScreen(
                 onLogoClick = ::handleLogoClick,
             )
 
-            CommunitySection(
-                text = text,
-                onOpenLink = openCommunityLink,
-            )
+            ReoProfile()
+            reoUpdates()
 
             CollaboratorsList(
                 contributors = listOf(AboutContributors.lead),
@@ -352,13 +352,12 @@ private fun AppHeaderCard(
             Surface(
                 onClick = onLogoClick,
                 shape = RoundedCornerShape(28.dp),
-                color = colorScheme.primaryContainer,
+                color = Color.Black,
                 modifier = Modifier.size(112.dp),
             ) {
                 Image(
                     painter = logo,
                     contentDescription = stringResource(Res.string.app_name),
-                    colorFilter = ColorFilter.tint(colorScheme.onPrimaryContainer, BlendMode.SrcIn),
                     modifier = Modifier.padding(12.dp),
                 )
             }

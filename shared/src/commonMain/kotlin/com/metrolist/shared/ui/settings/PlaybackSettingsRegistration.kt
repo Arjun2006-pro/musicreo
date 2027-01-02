@@ -77,6 +77,24 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
         icon = MetrolistIcons.Outlined.PlayArrow,
         tone = SettingsTone.ROSE,
     ) {
+        if (host.platform == SettingsPlatform.ANDROID) {
+            group("reoPlayback", stringResource(Res.string.reo_playback)) {
+                switch(
+                    "stopOnTaskClear",
+                    stringResource(Res.string.stop_music_on_task_clear),
+                    checked = settings.stopMusicOnTaskClear,
+                    description = stringResource(Res.string.settings_stop_on_close_summary),
+                ) {
+                    settings.stopMusicOnTaskClear = it
+                }
+                switch(
+                    id = "replaceSystemPreviousWithLike",
+                    title = stringResource(Res.string.replace_system_previous_with_like),
+                    description = stringResource(Res.string.replace_system_previous_with_like_desc),
+                    checked = settings.replaceSystemPreviousWithLike,
+                ) { settings.replaceSystemPreviousWithLike = it }
+            }
+        }
         group("cast", stringResource(Res.string.settings_cast_title)) {
             switch(
                 id = "castEnabled",
@@ -470,25 +488,11 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
         group("device", stringResource(Res.string.appearance_misc)) {
             if (host.platform == SettingsPlatform.ANDROID) {
                 switch(
-                    "stopOnTaskClear",
-                    stringResource(Res.string.stop_music_on_task_clear),
-                    checked = settings.stopMusicOnTaskClear,
-                    description = stringResource(Res.string.settings_stop_on_close_summary),
-                ) {
-                    settings.stopMusicOnTaskClear = it
-                }
-                switch(
                     id = "podcastSeekOnSkip",
                     title = stringResource(Res.string.podcast_seek_on_skip),
                     description = stringResource(Res.string.podcast_seek_on_skip_desc),
                     checked = settings.podcastSeekOnSkip,
                 ) { settings.podcastSeekOnSkip = it }
-                switch(
-                    id = "replaceSystemPreviousWithLike",
-                    title = stringResource(Res.string.replace_system_previous_with_like),
-                    description = stringResource(Res.string.replace_system_previous_with_like_desc),
-                    checked = settings.replaceSystemPreviousWithLike,
-                ) { settings.replaceSystemPreviousWithLike = it }
             }
             if (host.platform != SettingsPlatform.DESKTOP) {
                 switch(

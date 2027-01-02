@@ -9,6 +9,20 @@
     <!-- Bottom navigation -->
     <!-- Translators: Label for app name in the multiple app screens. -->
     <string name="app_name" translatable="false">Reo Music</string>
+    <string name="reo_about_me">About me</string>
+    <string name="reo_author" translatable="false">Sleepingjassu</string>
+    <string name="reo_bio">I build apps that feel easy to use. I work with C++ and Python, and I love the design side of development. Away from code, I play games and read fantasy novels.</string>
+    <string name="reo_builds">Get builds</string>
+    <string name="reo_venux">Join Venux</string>
+    <string name="reo_source">Source code</string>
+    <string name="reo_discord" translatable="false">Reo × Discord</string>
+    <string name="reo_playback">Reo playback</string>
+    <string name="reo_updates">Daily Reo updates</string>
+    <string name="reo_update_info">Check for a tested Reo build every 24 hours. Installation is manual.</string>
+    <string name="reo_revision">Metrolist base · %1$s</string>
+    <string name="reo_current">Your Metrolist base is up to date.</string>
+    <string name="reo_new">A different Reo build is available · %1$s</string>
+    <string name="reo_failed">Could not check for updates. Try again when online.</string>
     <string name="reo_rust_player" translatable="false">Reo Rust Player</string>
     <string name="app_name_debug" translatable="false">Reo Music</string>
     <string name="account_menu_license" translatable="false">GPL-3.0 · Based on Metrolist by MetrolistGroup</string>
@@ -824,7 +838,7 @@
     <!-- Translators: Label for credits collaborators section in the About screen. -->
     <string name="credits_collaborators_section">Collaborators</string>
     <string name="credits_leads_section">Leads</string>
-    <string name="credits_creator_section">Creator</string>
+    <string name="credits_creator_section">Metrolist creator</string>
     <!-- Translators: Label for community and info in the About screen. -->
     <!-- Translators: Label for buy mo a coffee; retained for translation compatibility but not currently referenced by app code. -->
 
@@ -899,7 +913,7 @@
     <string name="integration_off">Off</string>
     <string name="integration_on_account">On · %1$s</string>
     <string name="integration_on_signed_out">On · Not logged in</string>
-    <string name="discord_integration_description">Show the music you play on your Discord profile</string>
+    <string name="discord_integration_description">Share what you play in Reo Music on your Discord profile. Choose which details and links appear below.</string>
     <string name="device_connect_peer_details">%1$s\n%2$s</string>
     <string name="listen_together_server_label">%1$s · %2$s</string>
     <string name="integrations">Integrations</string>
@@ -948,7 +962,7 @@
     <!-- Translators: Supporting text beneath the available option in the settings. -->
     <string name="settings_updates_available_description">A new Reo Music update is available</string>
     <!-- Translators: Heading for about in the settings. -->
-    <string name="settings_about_title">About Reo Music</string>
+    <string name="settings_about_title">About me · Reo Music</string>
     <!-- Translators: Heading for devtools in the settings and app-wide dialogs. -->
     <string name="devtools_title" translatable="false">Devtools</string>
     <!-- Translators: Label for devtools enabled in the About screen. -->
@@ -6183,7 +6197,7 @@
     <!-- Settings page contents and explanations for controls. -->
     <string name="settings_appearance_overview">Theme, fonts and player appearance</string>
     <string name="settings_android_auto_overview">Driving playlists and quick-add destination</string>
-    <string name="settings_about_overview">Contributors, community links and licenses</string>
+    <string name="settings_about_overview">Maintainer, daily builds and Metrolist credits</string>
     <string name="settings_supported_links_overview">Choose which YouTube links open in Reo Music</string>
     <string name="settings_equalizer_overview">Sound presets, frequency bands and profiles</string>
     <string name="settings_fonts_overview">Font selection and font imports</string>

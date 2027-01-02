@@ -439,9 +439,9 @@ class Settings(
     var knownUploadIdsJson by preference(KnownUploadIdsJsonKey, "")
     var hasNewUploads by preference(HasNewUploadsKey, false)
 
-    var materialYouEnabled by preference(true)
-    var dynamicTheme by preference(true)
-    var themeMode by preference(ThemeMode.AUTO)
+    var materialYouEnabled by preference(false)
+    var dynamicTheme by preference(false)
+    var themeMode by preference(ThemeMode.PURE_BLACK)
     var autoPureBlack by preference(AutoPureBlackKey, false)
     var selectedThemeColor by preference(0L)
     var themePaletteStyle by preference(ThemePaletteStyle.DYNAMIC)

@@ -15,10 +15,12 @@ import com.metrolist.android.BuildConfig
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.playback.LocalPlayerConnection
 import com.metrolist.android.playback.resolveIncomingPlaybackSong
+import com.metrolist.android.reo.ReoUpdates
 import com.metrolist.shared.discord.openDiscordUrl
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.app_name
 import com.metrolist.shared.generated.resources.logo
+import com.metrolist.shared.generated.resources.reo_rust_player
 import com.metrolist.shared.generated.resources.youtube_music
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.ui.screens.AboutCommunityLinkKind
@@ -42,7 +44,8 @@ fun AndroidAboutScreen(
 
     AboutScreen(
         logo = painterResource(Res.drawable.logo),
-        appName = stringResource(Res.string.app_name),
+        appName = stringResource(if (BuildConfig.REO_PLAYER) Res.string.reo_rust_player else Res.string.app_name),
+        reoUpdates = { if (BuildConfig.REO_PLAYER) ReoUpdates() },
         version = BuildConfig.VERSION_NAME,
         isDebug = BuildConfig.DEBUG,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 24.dp),

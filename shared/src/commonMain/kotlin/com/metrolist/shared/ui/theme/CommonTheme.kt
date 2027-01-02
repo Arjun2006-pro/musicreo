@@ -41,7 +41,7 @@ import com.metrolist.shared.utils.artworkColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-val DefaultThemeColor = Color(0xFF5254EC)
+val DefaultThemeColor = Color(0xFFC1FF53)
 
 /** Not static: only the player reads it, and a static local would recompose the whole app on each track change. */
 val LocalPlayerDarkThemeColorScheme = compositionLocalOf<ColorScheme?> { null }

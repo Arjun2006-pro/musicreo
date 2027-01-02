@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Keep the waveform inside the safe area when launchers crop or move the foreground. -->
+<!-- Keep the Reo mark inside the safe area when launchers crop or move the foreground. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:inset="15%"
     android:drawable="@drawable/reo_launcher_mark" />
