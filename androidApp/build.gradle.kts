@@ -372,6 +372,9 @@ android {
         applicationId = if (reoPlayer) "com.reomusic.rust.player" else "com.reomusic.app"
         minSdk = if (reoPlayer) 26 else 24
         buildConfigField("boolean", "REO_PLAYER", reoPlayer.toString())
+        val reoRevision = rootProject.file(".github/metrolist.sha").readText().trim()
+        require(reoRevision.matches(Regex("[0-9a-f]{40}")))
+        buildConfigField("String", "REO_REVISION", "\"$reoRevision\"")
         targetSdk = 37
         versionCode = 158
         versionName = appVersion

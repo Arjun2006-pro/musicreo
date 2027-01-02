@@ -50,6 +50,7 @@ import com.metrolist.android.playback.SoundProof
 import com.metrolist.android.playlistimport.AndroidPlaylistImportNotifier
 import com.metrolist.android.quicksettings.MusicRecognizerTileService
 import com.metrolist.android.recognition.MusicRecognitionService
+import com.metrolist.android.reo.ReoUpdateWorker
 import com.metrolist.android.scrobble.LastFmSessionNotification
 import com.metrolist.android.ui.GlobalPlaybackNetworkMonitor
 import com.metrolist.android.update.AppUpdateManager
@@ -520,6 +521,7 @@ class App :
     }
 
     private fun startDatabaseDependentServices() {
+        if (BuildConfig.REO_PLAYER) ReoUpdateWorker.schedule(this)
         get<CoroutineScope>().launch(Dispatchers.IO) {
             SongLikeState.recoverDatabaseLikes(get<MusicDatabase>())
         }

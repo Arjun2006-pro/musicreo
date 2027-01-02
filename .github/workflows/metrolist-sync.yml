@@ -1,0 +1,76 @@
+name: Daily Metrolist sync
+on:
+  schedule:
+    - cron: '45 0 * * *' # 06:15 in India
+  workflow_dispatch:
+  push:
+    branches: [main, feat/daily-reo]
+    paths: ['.github/workflows/metrolist-sync.yml', '.github/scripts/reo-sync.sh']
+
+permissions:
+  contents: read
+concurrency:
+  group: metrolist-sync-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      target: ${{ steps.compare.outputs.target }}
+      tree: ${{ steps.merge.outputs.tree }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: compare
+        name: Check the official Metrolist main branch
+        run: |
+          set -euo pipefail
+          target=$(git ls-remote --exit-code https://github.com/MetrolistGroup/Metrolist.git refs/heads/main | cut -f1)
+          [[ "$target" =~ ^[0-9a-f]{40}$ ]]
+          base=$(cat .github/metrolist.sha)
+          if [[ "$base" == "$target" ]]; then
+            echo "Already current at $base" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "target=$target" >> "$GITHUB_OUTPUT"
+            echo "[Compare Metrolist changes](https://github.com/MetrolistGroup/Metrolist/compare/$base...$target)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - id: merge
+        if: steps.compare.outputs.target != ''
+        name: Merge with Reo settings and branding
+        env:
+          TARGET: ${{ steps.compare.outputs.target }}
+        run: bash .github/scripts/reo-sync.sh "$TARGET"
+
+  standard:
+    needs: prepare
+    if: needs.prepare.outputs.tree != ''
+    uses: ./.github/workflows/android.yml
+    with:
+      target: ${{ needs.prepare.outputs.target }}
+      tree: ${{ needs.prepare.outputs.tree }}
+
+  player:
+    needs: prepare
+    if: needs.prepare.outputs.tree != ''
+    uses: ./.github/workflows/reo-player.yml
+    with:
+      target: ${{ needs.prepare.outputs.target }}
+      tree: ${{ needs.prepare.outputs.tree }}
+
+  publish:
+    needs: [prepare, standard, player]
+    if: github.ref == 'refs/heads/main' && github.repository == 'Arjun2006-pro/musicreo'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Publish only the tested tree if main has not moved
+        env:
+          TARGET: ${{ needs.prepare.outputs.target }}
+          TREE: ${{ needs.prepare.outputs.tree }}
+        run: bash .github/scripts/reo-sync.sh "$TARGET" "$TREE" publish

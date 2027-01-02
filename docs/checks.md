@@ -87,3 +87,11 @@ Runner sizes, Blacksmith scheduling, cache rules and the release gate are in [bu
 The [disclosure workflow](../.github/upstream/workflows/pr-ai-disclosure.yml) uses `pull_request_target` so it can comment on PRs from forks. It reads PR text through the GitHub API. Never check out or run contributor code in this workflow.
 
 GitHub [blocks this event by default](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target) in public repositories. If a run reports `startup_failure` before any job starts, check the run annotations. The repository's `PR AI disclosure` Actions policy allows only `pull_request_target` for `.github/upstream/workflows/pr-ai-disclosure.yml`. Update the policy path if you rename the file.
+
+## Daily Reo sync
+
+The [sync workflow](../.github/workflows/metrolist-sync.yml) checks MetrolistGroup/Metrolist main daily at 00:45 UTC or on manual dispatch. It imports source changes since [the recorded commit](../.github/metrolist.sha) with a three-way merge. [The merge script](../.github/scripts/reo-sync.sh) excludes automation, fork documentation, artwork, About pages, Discord defaults, Reo-specific code and the lightweight Rust project from both upstream snapshots. Settings and player code receive compatible changes. A conflict or a missing Reo integration stops publication.
+
+Two jobs with read-only access rebuild the candidate independently. Only after both pass can the publishing job recreate that tree in a fresh checkout, verify its ID and push a normal fast-forward commit. No upstream application code runs in the publishing job. The commit links to the run that contains the APKs. No private token or additional server is needed.
+
+If main moved, rerun on the current branch. For a merge conflict, review the failing paths against the comparison in the run summary and resolve them on a branch. Update the recorded SHA only together with its corresponding verified source. Review submodule source changes or history gaps over 512 commits manually. Scheduled tasks can be delayed or disabled by GitHub after prolonged repository inactivity.

@@ -79,6 +79,7 @@ import com.metrolist.shared.scrobble.ScrobbleProvider
 import com.metrolist.shared.scrobble.ScrobbleSessions
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTube
+import com.metrolist.shared.ui.branding.ReoDiscordHeader
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -348,9 +349,12 @@ private fun buildIntegrationsRegistry(
                 ),
             ),
         icon = MetrolistIconsBrand.Discord,
-        tone = SettingsTone.ORANGE,
+        tone = SettingsTone.GREEN,
     ) {
         group("discordMaster", "") {
+            custom("reoDiscord", stringResource(Res.string.reo_discord)) {
+                ReoDiscordHeader(discordStatus)
+            }
             mainSwitch(
                 id = "discordEnabled",
                 title = stringResource(Res.string.discord_enable_rich_presence),

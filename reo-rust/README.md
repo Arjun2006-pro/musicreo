@@ -6,7 +6,7 @@
 
 Use the [Android build setup](../docs/development.md), Android SDK 37.2 and the Rust targets listed below. From the repository root run `./gradlew -PreoPlayer=true :androidApp:assembleStandardDebug :androidApp:assembleStandardDebugAndroidTest`. The [player workflow](../.github/workflows/reo-player.yml) checks the APK signature, archive, label, ID and native libraries. Its Android 14 emulator goes offline and plays generated silence through the app's real service. The test compares playback positions before Home, after Home, after screen off and after task removal. It does not cover remote streaming, login or individual manufacturers' battery settings.
 
-Download **ReoRustPlayer** from [GitHub Actions](https://github.com/Arjun2006-pro/musicreo/actions/workflows/reo-player.yml). This is a debug APK with its own storage. A later build can have a different signing key. Back up your library before uninstalling. The built-in updater is disabled for this edition.
+Download **ReoRustPlayer** from [GitHub Actions](https://github.com/Arjun2006-pro/musicreo/actions/workflows/reo-player.yml). This is a debug APK with its own storage. A later build can have a different signing key. Back up your library before uninstalling. Open **Settings → About me** for the optional daily base revision check. It reads the public Reo revision on GitHub and offers a manual link to verified builds. It never installs an APK automatically.
 
 ## Lightweight edition
 

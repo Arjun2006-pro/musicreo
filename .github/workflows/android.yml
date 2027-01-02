@@ -1,5 +1,13 @@
 name: Reo Music Android
 on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
+      tree:
+        type: string
+        required: true
   workflow_dispatch:
   push:
     branches: [main]
@@ -15,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.ref }}-${{ inputs.target }}
   cancel-in-progress: true
 
 jobs:
@@ -28,6 +36,12 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
+      - name: Prepare the exact Metrolist candidate
+        if: inputs.target != ''
+        env:
+          TARGET: ${{ inputs.target }}
+          TREE: ${{ inputs.tree }}
+        run: bash .github/scripts/reo-sync.sh "$TARGET" "$TREE" build
 
       - name: Check project files
         run: |
