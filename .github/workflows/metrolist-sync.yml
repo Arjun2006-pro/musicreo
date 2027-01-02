@@ -5,13 +5,17 @@ on:
   workflow_dispatch:
   push:
     branches: [main, feat/daily-reo]
-    paths: ['.github/workflows/metrolist-sync.yml', '.github/scripts/reo-sync.sh']
+    paths:
+      - '.github/workflows/metrolist-sync.yml'
+      - '.github/scripts/reo-sync.sh'
+      - 'shared/src/commonMain/kotlin/com/metrolist/shared/ui/branding/**'
+      - 'androidApp/src/main/kotlin/com/metrolist/android/reo/**'
 
 permissions:
   contents: read
 concurrency:
   group: metrolist-sync-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   prepare:

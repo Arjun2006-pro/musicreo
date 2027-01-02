@@ -10,9 +10,11 @@
     <!-- Translators: Label for app name in the multiple app screens. -->
     <string name="app_name" translatable="false">Reo Music</string>
     <string name="reo_about_me">About me</string>
-    <string name="reo_author" translatable="false">Arjun2006-pro</string>
-    <string name="reo_bio">I maintain Reo Music, an independent take on Metrolist with a black theme and a Rust-powered player edition.</string>
+    <string name="reo_author" translatable="false">Sleepingjassu</string>
+    <string name="reo_bio">I build apps that feel easy to use. I work with C++ and Python, and I love the design side of development. Away from code, I play games and read fantasy novels.</string>
     <string name="reo_builds">Get builds</string>
+    <string name="reo_venux">Join Venux</string>
+    <string name="reo_source">Source code</string>
     <string name="reo_discord" translatable="false">Reo × Discord</string>
     <string name="reo_playback">Reo playback</string>
     <string name="reo_updates">Daily Reo updates</string>
