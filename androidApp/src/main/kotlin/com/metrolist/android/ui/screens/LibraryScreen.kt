@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
@@ -85,10 +86,12 @@ import com.metrolist.android.ui.menu.PodcastMenu
 import com.metrolist.android.ui.menu.SongMenu
 import com.metrolist.android.ui.utils.playSong
 import com.metrolist.android.utils.shareText
+import com.metrolist.android.viewmodels.AutoPlaylistQueue
 import com.metrolist.android.viewmodels.LibraryViewModel
-import com.metrolist.android.viewmodels.loadOrderedCachedSongs
+import com.metrolist.android.viewmodels.loadCachedPlaylist
 import com.metrolist.shared.api.playlistSongs
 import com.metrolist.shared.db.MusicDatabase
+import com.metrolist.shared.db.downloadedCollectionSongs
 import com.metrolist.shared.db.entities.toSongItem
 import com.metrolist.shared.db.isHistoryPlaylistId
 import com.metrolist.shared.db.refreshUploadedSongs
@@ -121,6 +124,7 @@ import com.metrolist.shared.model.PodcastItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.playback.fromPlaylist
+import com.metrolist.shared.playback.playlistMixId
 import com.metrolist.shared.settings.BlockedContent
 import com.metrolist.shared.settings.HiddenLibraryItem
 import com.metrolist.shared.settings.HiddenLibraryItems
@@ -208,6 +212,7 @@ fun LibraryScreen(
     val scope = rememberCoroutineScope()
     var searchQuery by remember { mutableStateOf("") }
     val libraryGridState = rememberLazyGridState()
+    val podcastListState = rememberLazyListState()
     val activeLibraryGridState = rememberLibrarySearchScrollState(searchQuery, libraryGridState)
     val currentLibraryGridState by rememberUpdatedState(activeLibraryGridState)
     val uiState by viewModel.shared.uiState.collectAsStateWithLifecycle()
@@ -216,14 +221,6 @@ fun LibraryScreen(
     val contentFilterVersion by BlockedContent.version.collectAsStateWithLifecycle()
 
     var lastScrollToTopEvent by rememberSaveable { mutableLongStateOf(-1L) }
-    LaunchedEffect(scrollToTopEvents) {
-        scrollToTopEvents.collect { event ->
-            if (event != lastScrollToTopEvent) {
-                lastScrollToTopEvent = event
-                currentLibraryGridState.scrollToItem(0)
-            }
-        }
-    }
     var showNewPlaylistMenu by remember { mutableStateOf(false) }
     var selectedFilter by
         remember {
@@ -264,6 +261,20 @@ fun LibraryScreen(
             )
         }
     var selectedPodcastTab by rememberSaveable { mutableStateOf<PodcastLibraryTab?>(null) }
+    val showingPodcastLibrary = selectedFilter == LibraryFilter.PODCASTS && !Settings.shared.hidePodcasts
+    val currentShowingPodcastLibrary by rememberUpdatedState(showingPodcastLibrary)
+    LaunchedEffect(scrollToTopEvents) {
+        scrollToTopEvents.collect { event ->
+            if (event != lastScrollToTopEvent) {
+                lastScrollToTopEvent = event
+                if (currentShowingPodcastLibrary) {
+                    podcastListState.scrollToItem(0)
+                } else {
+                    currentLibraryGridState.scrollToItem(0)
+                }
+            }
+        }
+    }
     var lastRegularLibraryFilter by
         remember {
             mutableStateOf(selectedFilter.takeUnless { it == LibraryFilter.PODCASTS })
@@ -354,7 +365,7 @@ fun LibraryScreen(
         }
     }
 
-    suspend fun loadAutoPlaylistSongs(type: String): List<SongItem> {
+    suspend fun loadAutoPlaylist(type: String): AutoPlaylistQueue {
         val songs =
             when (type) {
                 "liked" -> {
@@ -368,15 +379,11 @@ fun LibraryScreen(
                 }
 
                 "downloaded" -> {
-                    database
-                        .dao()
-                        .downloadedSongsByCreateDateAsc()
-                        .first()
-                        .map { it.toSongItem() }
+                    database.downloadedCollectionSongs()
                 }
 
                 "cached" -> {
-                    loadOrderedCachedSongs(database)
+                    return loadCachedPlaylist(database)
                 }
 
                 "top100" -> {
@@ -403,16 +410,19 @@ fun LibraryScreen(
                     emptyList()
                 }
             }
-        return BlockedContent.filterSongs(songs)
+        return AutoPlaylistQueue(songs, playlistMixId(type))
     }
+
+    suspend fun loadAutoPlaylistSongs(type: String) = BlockedContent.filterSongs(loadAutoPlaylist(type).songs)
 
     fun withAutoPlaylistSongs(
         playlist: LibraryAutoPlaylist,
-        action: (List<SongItem>) -> Unit,
+        action: (List<SongItem>, String?) -> Unit,
     ) {
         scope.launch {
-            val songs = runCatching { loadAutoPlaylistSongs(playlist.type) }.getOrDefault(emptyList())
-            if (songs.isNotEmpty()) action(songs.fromPlaylist(id = null, title = playlist.title))
+            val queue = runCatching { loadAutoPlaylist(playlist.type) }.getOrNull() ?: return@launch
+            val songs = BlockedContent.filterSongs(queue.songs)
+            if (songs.isNotEmpty()) action(songs.fromPlaylist(id = null, title = playlist.title), queue.mixingOrigin)
         }
     }
 
@@ -420,7 +430,7 @@ fun LibraryScreen(
         playlist: LibraryAutoPlaylist,
         playNext: Boolean,
     ) {
-        withAutoPlaylistSongs(playlist) { songs ->
+        withAutoPlaylistSongs(playlist) { songs, _ ->
             playerConnection?.addToQueue(songs, playNext)
         }
     }
@@ -480,41 +490,37 @@ fun LibraryScreen(
     val motionScheme = MaterialTheme.motionScheme
     val content: @Composable () -> Unit = {
         AnimatedContent(
-            targetState = selectedFilter == LibraryFilter.PODCASTS && !Settings.shared.hidePodcasts,
+            targetState = showingPodcastLibrary,
             transitionSpec = {
                 fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec())
             },
             label = "libraryPodcastContent",
         ) { showingPodcastLibrary ->
             if (showingPodcastLibrary) {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(top = topPadding),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    val text = libraryContentText()
-                    ChipShelf(
-                        options = listOf(LibraryFilter.PODCASTS),
-                        selectedOption = selectedFilter,
-                        onSelectionChange = onFilterChange,
-                        label = { text.filterLabels.getValue(it) },
-                        modifier = Modifier.padding(top = 1.dp),
-                        trailingContent = {
-                            PodcastLibraryTabChips(
-                                selectedTab = selectedPodcastTab,
-                                onSelected = { selectedPodcastTab = it },
-                            )
-                        },
-                    )
-                    PodcastLibraryScreen(
-                        selectedTab = selectedPodcastTab,
-                        onNavigateToPodcast = onNavigateToPodcast,
-                        onNavigateToArtist = onNavigateToArtist,
-                        onNavigateToAutoPlaylist = onNavigateToAutoPlaylist ?: {},
-                    )
-                }
+                val text = libraryContentText()
+                PodcastLibraryScreen(
+                    selectedTab = selectedPodcastTab,
+                    onNavigateToPodcast = onNavigateToPodcast,
+                    onNavigateToArtist = onNavigateToArtist,
+                    onNavigateToAutoPlaylist = onNavigateToAutoPlaylist ?: {},
+                    topPadding = topPadding,
+                    listState = podcastListState,
+                    header = {
+                        ChipShelf(
+                            options = listOf(LibraryFilter.PODCASTS),
+                            selectedOption = selectedFilter,
+                            onSelectionChange = onFilterChange,
+                            label = { text.filterLabels.getValue(it) },
+                            modifier = Modifier.padding(top = 1.dp),
+                            trailingContent = {
+                                PodcastLibraryTabChips(
+                                    selectedTab = selectedPodcastTab,
+                                    onSelected = { selectedPodcastTab = it },
+                                )
+                            },
+                        )
+                    },
+                )
             } else {
                 LibraryContent(
                     presentation = viewModel.shared.presentation,
@@ -627,15 +633,13 @@ fun LibraryScreen(
                     playlist = playlistItem,
                     onDismiss = { menuItem = null },
                     onPlay = {
-                        withAutoPlaylistSongs(
-                            autoPlaylist,
-                        ) { playerConnection?.playQueue(it, queueTitle = autoPlaylist.title, finite = true) }
+                        withAutoPlaylistSongs(autoPlaylist) { songs, origin ->
+                            playerConnection?.playQueue(songs, queueTitle = autoPlaylist.title, finite = true, mixingOrigin = origin)
+                        }
                     },
                     onShuffle = {
-                        withAutoPlaylistSongs(
-                            autoPlaylist,
-                        ) {
-                            playerConnection?.shuffleQueue(it, queueTitle = autoPlaylist.title, finite = true)
+                        withAutoPlaylistSongs(autoPlaylist) { songs, _ ->
+                            playerConnection?.shuffleQueue(songs, queueTitle = autoPlaylist.title, finite = true)
                         }
                     },
                     onPlayNext = { queueAutoPlaylist(autoPlaylist, playNext = true) },
@@ -712,7 +716,8 @@ fun LibraryScreen(
                     onPlay = {
                         if (item.isLocal) {
                             withSongs(item) { songs ->
-                                playerConnection?.playQueue(songs, queueTitle = item.title, finite = true, mixingOrigin = item.id)
+                                playerConnection
+                                    ?.playQueue(songs, queueTitle = item.title, finite = true, mixingOrigin = playlistMixId(item.id))
                             }
                         } else {
                             playerConnection?.playPlaylist(item.id, item.title)

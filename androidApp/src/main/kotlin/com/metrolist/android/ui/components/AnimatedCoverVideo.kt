@@ -46,6 +46,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.FileDataSource
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
@@ -309,8 +310,8 @@ fun AnimatedCoverVideo(
                                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && surface != null && surface.isValid) {
                                             inFlightGeneration = requestGeneration
                                             val wantsFrame = callback != null
-                                            // Dispatch PixelCopy.request on the worker thread so its readback stays off Main.
-                                            CanvasPixelCopyThread.handler.post {
+                                            // Surface.release must not run between isValid and PixelCopy acquiring the native window.
+                                            ArtworkVideoThread.handler.post {
                                                 if (!surface.isValid) {
                                                     mainHandler.post {
                                                         if (inFlightGeneration == requestGeneration) inFlightGeneration = -1
@@ -509,6 +510,7 @@ private class ArtworkVideoSession {
                 val videoPlayer =
                     ExoPlayer
                         .Builder(context)
+                        .setRenderersFactory(DefaultRenderersFactory(context).setEnableDecoderFallback(true))
                         .setLooper(handler.looper)
                         .setTrackSelector(selector)
                         .setLoadControl(createArtworkVideoLoadControl())

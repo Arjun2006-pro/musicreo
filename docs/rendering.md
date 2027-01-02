@@ -16,7 +16,7 @@ Only a complete lookup counts as a miss. Timeouts, rate limits and server errors
 
 Desktop tries enabled Spotify Canvas and Apple Music providers in the configured source order and stops at the first result. A miss or provider failure starts the next lookup; cancellation stops the request. This avoids unused fallback requests on a preferred-provider hit, while misses wait for the preferred lookup before trying the fallback. Desktop asks Apple Music for the square result without resolving a separate tall variant. Existing complete Apple cache entries remain reusable; square-only results use separate cache keys so they cannot suppress tall artwork for other callers. Android keeps its existing lookup flow and square/tall resolution.
 
-Tapping the small cover beside the title in the portrait player hides the canvas for that song and shows the large cover. Tapping the large cover brings the canvas back. In portrait the cover shrinks as soon as the canvas source is known, and the canvas fades in behind it on its first frame. Landscape layouts have no small cover, so they keep the still cover until that frame. If the canvas fails, the large cover returns. The choice is saved per song in `hiddenCanvasSongIdsJson`. Canvas lookups and preloads skip hidden songs, while Apple Music animated covers still play when enabled.
+Tapping the small cover beside the title in the portrait player hides the canvas for that song and shows the large cover. Tap the middle third of the large cover to restore the canvas on release. The sides still wait for a second tap to seek backward or forward. A single tap on either side restores the canvas after that wait. In portrait the cover shrinks as soon as the canvas source is known, and the canvas fades in behind it on its first frame. Landscape layouts have no small cover, so they keep the still cover until that frame. If the canvas fails, the large cover returns. The choice is saved per song in `hiddenCanvasSongIdsJson`. Canvas lookups and preloads skip hidden songs, while Apple Music animated covers still play when enabled.
 
 During a Mix blend the shared player hides the animated cover and closes its decoder. The two cookies only redraw while they move, at the start and the end of the blend.
 
@@ -42,7 +42,7 @@ Dimension-based recovery requires positive image dimensions. Prefetch requests k
 
 Desktop and iOS decode covers with `FilteredSkiaImageDecoder`, because Coil's own Skia decoder resizes with nearest-neighbor sampling. Artwork composables pass `FilterQuality.Medium`, which adds mipmaps on Skia, so a large cached cover stays smooth in a small slot. Android draws `Medium` the same way as `Low`.
 
-Android, desktop and iOS use the same artwork sizing and cache recovery interceptor. Only one refresh runs per destination key. Waiting requests check the repaired cache before fetching again.
+Android, desktop and iOS use the same artwork sizing and cache recovery interceptor. It checks consecutive missing cover sizes on the IO dispatcher and returns to the request context for each cache hit. Only one refresh runs per destination key. Waiting requests check the repaired cache before fetching again.
 
 When skipping in the expanded player, keep the displayed track and decoded cover until the next cover or mini-player preview is ready. First open shows metadata immediately. Failed or missing covers advance to the new track without keeping old metadata. Keep the background fades and crossfade the title and artist together. Android's pause control follows playback intent between tracks, including a pause requested during loading.
 
@@ -55,6 +55,8 @@ Transport buttons, seek bars, playback progress and their time labels stay left 
 `WidgetLayout.kt` in `shared` holds the buttons, groups and content each home screen widget shows, with the limits of every design. Settings stores only changed layouts. `fitting` hides buttons in reverse `WidgetControl` order when space runs out. The turntable applies that order separately to the top and bottom rows so each group stays in its chosen corner.
 
 Android turns a launcher size into a number of slots in `musicWidgetSizePolicy` and `WidgetButtonSize`, and `bindWidgetButtons` adds one RemoteViews per button. iOS widgets have fixed families, so `IosWidgetLayouts` computes the buttons for each family and writes them to the app group for the extension.
+
+Buttons in one group follow the Material connected button group on both platforms: each has its own background, a 2dp gap, full outer corners and small inner corners, and a selected like, shuffle or repeat button is fully round. `bindSegment` draws this on Android and `WidgetSegment` on iOS. Change both together.
 
 The mini player widget copies `ExpressiveMiniPlayer`: its colors, sizes and artwork shape setting. Change both together. Its progress ring is smooth because widgets cannot animate the in-app wave.
 
@@ -113,7 +115,7 @@ Turn covers and badges with `Modifier.turn`. Compose clips its layers through an
 
 ## Desktop software rendering
 
-Skiko's `SOFTWARE_*` backends rasterise the whole window on the CPU for every repaint, including each seek bar step. `softwareRendering` records the backend the main window actually got. When it is set, the Liquid background uses the 128 px blur cache in place of the artwork shader, which costs about 95 ms per 1080 by 720 frame on one core, and static artwork backdrops draw the shader once into a downscaled raster snapshot until artwork, size or style change. On GPU backends, desktop Liquid (capped at 160 px on the longest side) and non-mirror static blurred shader backdrops (downscaled up to 4x and capped at 512 px) rasterize into a reused downscaled snapshot that the GPU upscales linearly, while full-resolution mirror-seam backdrops reuse a cached picture shader; this avoids running full-viewport shader passes and prevents 20 Hz Liquid ticks from churning the 32 MiB GPU cache.
+Skiko's `SOFTWARE_*` backends rasterise the whole window on the CPU for every repaint, including each seek bar step. `softwareRendering` records the backend the main window actually got. When it is set, the Liquid background uses the 128 px blur cache in place of the artwork shader, which costs about 95 ms per 1080 by 720 frame on one core, and static artwork backdrops draw the shader once into a downscaled raster snapshot until artwork, size or style change. On GPU backends, desktop Liquid (capped at 160 px on the longest side) and non-mirror static blurred shader backdrops (downscaled up to 4x and capped at 512 px) rasterize into a reused downscaled snapshot that the GPU upscales linearly, while full-resolution mirror-seam backdrops reuse a cached picture shader; this avoids running full-viewport shader passes and prevents 20 Hz Liquid ticks from churning the Skiko GPU cache.
 
 ## Icons and attribution
 
@@ -137,6 +139,8 @@ The portrait player's canvas controls fade and expand or shrink. Its queue toolb
 
 Player expansion clips both content layers to the moving container. Check reversing expansion and collapse, short drags and navigation insets. DEFAULT seek sliders must follow the [agent rule](../AGENTS.md#implementation-rules).
 
+On iOS, the navigation scaffold stays in layout behind the player. It skips drawing only when the opaque player has settled at full height. Dragging the player restores drawing.
+
 Animated artwork and lyrics run only while their content is visible. Hidden players must release frame work while keeping playback. Check resumption at the current position after backgrounding, minimizing or switching workspaces. Hyprland window handling is in [desktop rendering](desktop.md#implementation-notes).
 
 Desktop seek bars update their progress value once per pixel of travel, based on duration, measured width and playback speed, within 16 to 250 ms. Time labels read the same clock as the seek bar and update when the displayed second changes, so a label change shares a repaint with a progress step. WAVY and SQUIGGLY tracks keep their playing animation; lyrics have their own frame rate. Bottom-bar titles and artists scroll once per track, like the mobile mini-players; the expanded player title scrolls continuously. Android and desktop marquees move in whole pixels at most 30 times a second on the playback animation clock, and stop while the window is hidden. Each step records the text into one layer, draws it twice and repaints the whole window.
@@ -154,6 +158,8 @@ Scrolling Add buttons keep trailing padding outside the animated label so expans
 Expressive and Braccato active lines request wall-clock frames only while playing. Their positions are snapshot state, so a paused line still redraws after a seek. Animation visibility is separate from playback ownership. Pausing or hiding a view must not alter the queue or playback clock. Test line changes, word timing, scrolling, selection and returning from a covered player with the affected style.
 
 Lyrics animations start inside `withLyricsMotion`, which fixes the motion duration scale. On Linux and macOS desktop builds, it also paces animations on displays above about 83 Hz: each step waits for the next 16 ms grid tick after the last frame, the same grid that the smooth lyrics position uses. Without it, every word, line and scroll animation steps on each vsync, so a 180 Hz display runs the animation work three times as often as the position changes. Each animation starts unpaced and measures its first three frames to recognize a fast display. Slower displays stay on vsync, because a wait for the grid ends too late for some vsyncs and the scroll then skips frames, most of all when the UI thread is busy. Windows skips the pacing because Swing timer delays round up to the system's ~15.6 ms tick, which makes frames miss vsync. Start new lyrics animations inside `withLyricsMotion` instead of calling `withFrameNanos` directly.
+
+The lyrics list uses one frame callback for all moving rows. Each shift keeps its own start time, delay and spring curve so a second scroll can start before the first settles. The clock stops when the last shift ends.
 
 Progressive lyrics blur creates its boundary animations only while blur is supported, enabled and visible, outside manual scrolling and selection. Its 350 ms transitions use `withLyricsMotion`, and the platform modifiers read the boundaries during layer updates instead of composition.
 

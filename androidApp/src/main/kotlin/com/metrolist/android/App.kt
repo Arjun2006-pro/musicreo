@@ -14,7 +14,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.database.sqlite.SQLiteFullException
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -30,6 +29,7 @@ import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.room3.useReaderConnection
+import androidx.work.WorkManager
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import com.metrolist.android.backup.BackupRestoreManager
@@ -117,11 +117,16 @@ import timber.log.Timber
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
+import androidx.work.Configuration as WorkConfiguration
 import com.metrolist.shared.BuildConfig as SharedBuildConfig
 
 class App :
     Application(),
+    WorkConfiguration.Provider,
     SingletonImageLoader.Factory {
+    override val workManagerConfiguration: WorkConfiguration
+        get() = WorkConfiguration.Builder().build()
+
     internal val startup = AppStartup()
     internal lateinit var recovery: StartupRecovery
         private set
@@ -167,16 +172,7 @@ class App :
             super.attachBaseContext(base)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) WebView.setDataDirectorySuffix("potoken")
         } else if (process == base.packageName) {
-            recovery =
-                StartupRecovery(CrashHandler.store(base).pendingReportId()) {
-                    infrastructureReady = false
-                    // Saving a crash report also needs disk space.
-                    if (it is SQLiteFullException) {
-                        StartupRecovery.Failure.StorageFull
-                    } else {
-                        StartupRecovery.Failure.Report(CrashHandler.record(base, it))
-                    }
-                }
+            recovery = StartupRecovery(base) { infrastructureReady = false }
             var context = base
             recovery.run { context = AppLocale.wrap(base) }
             super.attachBaseContext(context)
@@ -235,6 +231,8 @@ class App :
                         finishInfrastructure()
                         get<CoroutineScope>().launch(Dispatchers.IO) { cancelCallsInOfflineMode() }
                         withContext(Dispatchers.IO) {
+                            // Recover scheduled backups after a force-stop without racing the pending restore check.
+                            WorkManager.getInstance(this@App)
                             playbackNetworkMonitor.start()
                             AppUpdateManager.ensureNotificationChannel(this@App)
                             AndroidPlaylistImportNotifier.ensureChannel(this@App)
@@ -352,6 +350,10 @@ class App :
             accountChannelHandle
             accountThumbnail
             listenTogetherDesktopSession
+            lyricsOpenRouterOAuthKey
+            lyricsAiApiKeys
+            lyricsAiApiKey
+            lyricsDeepLApiKey
         }
 
         val koinStart = SystemClock.elapsedRealtime()
